@@ -33,7 +33,7 @@ Une ligne par étape, remplie pendant le travail.
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 |---|---|---|---|---|
 | 22:30 | 1 | Remplissage des trous de liste.html, ajout de 3 équipements, validation HTML | Validateur W3C en panne (503), balises sémantiques inconnues, 4e ligne en dehors du tbody | Validation en local avec vnu-jar, utilisation de header, nav et main, ligne remise dans le tbody |
-| | 2 | | | |
+| 00:05 | 2 | Formulaire de prêt dans formulaire.html avec le même en-tête et pied de page, trous complétés, validation HTML | E-mail mis en type text, donc pas vérifié ; liste des équipements incomplète | Passage en type email, ajout des 4 équipements dans le select |
 | | 3 | | | |
 | | 4 | | | |
 | | 5 | | | |
@@ -48,7 +48,7 @@ Une ligne par étape, remplie pendant le travail.
 
 **Partie 2 : quelle différence entre `id` et `name` ? Laquelle servira à PHP ?**
 
-> Réponse :
+> Réponse : L'id sert dans la page, par exemple pour relier un label à son champ. Le name est le nom avec lequel la valeur est envoyée quand on valide le formulaire. C'est le name que PHP utilisera.
 
 **Partie 4 : à quelle largeur la navigation se replie-t-elle ? Quelle classe commande ce seuil ?**
 
@@ -90,6 +90,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Vérification effectuée** : nouvelle validation, aucune erreur
 - **Apprentissage** : vérifier où se ferme chaque balise avant d'ajouter une ligne.
 
+### Échange n° 4
+
+- **Partie / niveau** : Partie 2 / niveau 1
+- **Essai seul avant le prompt** : formulaire écrit seule
+- **Prompt envoyé** : « Est-ce que mon formulaire est correct ? »
+- **Réponse retenue** : l'e-mail doit être en type email pour être vérifié, et il manquait des équipements dans la liste.
+- **Réponse rejetée ou modifiée** : aucune
+- **Vérification effectuée** : validation HTML, aucune erreur
+- **Apprentissage** : le type du champ décide de ce que le navigateur vérifie.
+
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
 ---
@@ -101,6 +111,7 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 | « 503 Service Unavailable » sur validator.w3.org | Le serveur du W3C était en panne | Validation en local avec `npx vnu-jar seance-01/liste.html` | Garder une solution de secours hors ligne |
 | Page valide mais non sémantique | J'avais rempli les trous avec div et span | Remplacement par header, nav, main | Relire les objectifs du TP, pas seulement le validateur |
 | 4e ligne en dehors du tableau de données | Ligne ajoutée après `</tbody>` | Ligne déplacée dans le tbody | Regarder où se ferme chaque balise |
+| Un e-mail sans @ était accepté | Champ e-mail en type text | Type email | Choisir le bon type pour chaque champ |
 
 ---
 
