@@ -34,7 +34,7 @@ Une ligne par étape, remplie pendant le travail.
 |---|---|---|---|---|
 | 22:30 | 1 | Remplissage des trous de liste.html, ajout de 3 équipements, validation HTML | Validateur W3C en panne (503), balises sémantiques inconnues, 4e ligne en dehors du tbody | Validation en local avec vnu-jar, utilisation de header, nav et main, ligne remise dans le tbody |
 | 00:05 | 2 | Formulaire de prêt dans formulaire.html avec le même en-tête et pied de page, trous complétés, validation HTML | E-mail mis en type text, donc pas vérifié ; liste des équipements incomplète | Passage en type email, ajout des 4 équipements dans le select |
-| | 3 | | | |
+| 00:24 | 3 | Ajout des liens Bootstrap, puis des classes du cahier des charges sur liste.html et formulaire.html (navbar, container, tableau, pastilles, boutons, formulaire, pied de page) | Je ne savais pas quelles classes utiliser pour chaque point | Liste des classes par point, puis application sur les deux pages et validation HTML. Pas de CSS personnalisé, Bootstrap a suffi |
 | | 4 | | | |
 | | 5 | | | |
 | | 6 | | | |
@@ -99,6 +99,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Réponse rejetée ou modifiée** : aucune
 - **Vérification effectuée** : validation HTML, aucune erreur
 - **Apprentissage** : le type du champ décide de ce que le navigateur vérifie.
+
+### Échange n° 5
+
+- **Partie / niveau** : Partie 3 / niveau 2
+- **Essai seul avant le prompt** : liens Bootstrap ajoutés seule dans les deux pages
+- **Prompt envoyé** : « Verifier la partie 3 dans les pages. »
+- **Réponse retenue** : les classes Bootstrap des 7 points devaient etre ajoutées.
+- **Réponse rejetée ou modifiée** : aucune
+- **Vérification effectuée** : validation HTML, test dans le navigateur
+- **Apprentissage** : navbar-expand-md replie le menu sous 768 px, et col-md-6 met deux champs côte à côte à partir de cette largeur.
 
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
