@@ -5,10 +5,10 @@
 | **Numéro ETU** | ETU003255|
 | **Nom et prénom** | ANDRIANIAINA Fanjatiana Anita|
 | **Date** | 21/12/2026 |
-| **Durée réelle** | |
-| **Dépôt public** | https://github.com/fanjatiana-anita/pret-materiel|
+| **Durée réelle** | 1 h 15 pour l'instant (22:28 → 23:44, Partie 1) |
+| **Dépôt public** | https://github.com/fanjatiana-anita/m1-pret-materiel |
 | **Chemin de ce journal** | `journal/seance-01/journal-seance-01.md` |
-| **Dernier commit** | |
+| **Dernier commit** | `1d190ba` Partie 1 : page liste sémantique |
 
 ---
 
@@ -32,7 +32,7 @@ Une ligne par étape, remplie pendant le travail.
 
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 |---|---|---|---|---|
-| | 22:30 | | | |
+| 22:30 | 1 | Remplissage des trous de liste.html, ajout de 3 équipements, validation HTML | Validateur W3C en panne (503), balises sémantiques inconnues, 4e ligne en dehors du tbody | Validation en local avec vnu-jar, utilisation de header, nav et main, ligne remise dans le tbody |
 | | 2 | | | |
 | | 3 | | | |
 | | 4 | | | |
@@ -43,7 +43,8 @@ Une ligne par étape, remplie pendant le travail.
 
 **Partie 1 : à quoi sert `meta viewport` ? Pourquoi séparer `thead` et `tbody` ?**
 
-> Réponse :
+> Réponse : Le meta viewport sert à adapter la page à la taille de l'écran, surtout sur téléphone. Sans lui, la page s'affiche en tout petit comme sur un ordinateur.
+> On sépare thead et tbody pour bien distinguer les titres des colonnes et les données du tableau. C'est plus clair à lire et plus facile à mettre en forme.
 
 **Partie 2 : quelle différence entre `id` et `name` ? Laquelle servira à PHP ?**
 
@@ -61,23 +62,33 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 ### Échange n° 1
 
-- **Partie / niveau** :
-- **Essai seul avant le prompt** (durée, résultat) :
-- **Prompt envoyé** :
-- **Réponse retenue** (résumé) :
-- **Réponse rejetée ou modifiée**, avec la raison :
-- **Vérification effectuée** (documentation, test dans le navigateur, validateur) :
-- **Apprentissage** (une phrase, avec vos mots) :
+- **Partie / niveau** : Partie 1 / niveau 1
+- **Essai seul avant le prompt** (durée, résultat) : 10 min, page écrite seule, mais le validateur affichait une erreur 503
+- **Prompt envoyé** : « Pourquoi validator.w3.org me donne une erreur 503 ? »
+- **Réponse retenue** (résumé) : le serveur du W3C était en panne, on peut valider en local avec vnu-jar.
+- **Réponse rejetée ou modifiée**, avec la raison : aucune
+- **Vérification effectuée** (documentation, test dans le navigateur, validateur) : validation locale avec vnu-jar
+- **Apprentissage** (une phrase, avec vos mots) : une erreur 5xx vient du serveur, pas de mon code.
 
 ### Échange n° 2
 
-- **Partie / niveau** :
-- **Essai seul avant le prompt** :
-- **Prompt envoyé** :
-- **Réponse retenue** :
-- **Réponse rejetée ou modifiée** :
-- **Vérification effectuée** :
-- **Apprentissage** :
+- **Partie / niveau** : Partie 1 / niveau 1
+- **Essai seul avant le prompt** : j'avais utilisé des div et un span
+- **Prompt envoyé** : « À quoi servent les balises d'en-tête, de navigation et de contenu principal ? »
+- **Réponse retenue** : rôle de header, nav, main et footer
+- **Réponse rejetée ou modifiée** : aucune
+- **Vérification effectuée** : balises placées dans liste.html puis nouvelle validation
+- **Apprentissage** : ces balises indiquent le rôle de chaque zone de la page, contrairement à div.
+
+### Échange n° 3
+
+- **Partie / niveau** : Partie 1 / niveau 1
+- **Essai seul avant le prompt** : 4e équipement ajouté seule
+- **Prompt envoyé** : « Relis ma page liste.html et aide-moi pour le journal. »
+- **Réponse retenue** : la 4e ligne était en dehors du tbody, elle a été remise dedans. Aide pour la mise en forme du journal.
+- **Réponse rejetée ou modifiée** : réponses du journal raccourcies
+- **Vérification effectuée** : nouvelle validation, aucune erreur
+- **Apprentissage** : vérifier où se ferme chaque balise avant d'ajouter une ligne.
 
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
@@ -87,7 +98,9 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 | Symptôme ou message | Cause trouvée | Correction | Comment l'éviter |
 |---|---|---|---|
-| | | | |
+| « 503 Service Unavailable » sur validator.w3.org | Le serveur du W3C était en panne | Validation en local avec `npx vnu-jar seance-01/liste.html` | Garder une solution de secours hors ligne |
+| Page valide mais non sémantique | J'avais rempli les trous avec div et span | Remplacement par header, nav, main | Relire les objectifs du TP, pas seulement le validateur |
+| 4e ligne en dehors du tableau de données | Ligne ajoutée après `</tbody>` | Ligne déplacée dans le tbody | Regarder où se ferme chaque balise |
 
 ---
 
