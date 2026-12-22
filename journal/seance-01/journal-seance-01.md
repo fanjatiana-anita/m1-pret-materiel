@@ -5,10 +5,10 @@
 | **Numéro ETU** | ETU003255|
 | **Nom et prénom** | ANDRIANIAINA Fanjatiana Anita|
 | **Date** | 21/12/2026 |
-| **Durée réelle** | 1 h 15 pour l'instant (22:28 → 23:44, Partie 1) |
+| **Durée réelle** | environ 3 h 15 (22:28 → 01:15, pause, puis 03:40 → 04:10) |
 | **Dépôt public** | https://github.com/fanjatiana-anita/m1-pret-materiel |
 | **Chemin de ce journal** | `journal/seance-01/journal-seance-01.md` |
-| **Dernier commit** | `1d190ba` Partie 1 : page liste sémantique |
+| **Dernier commit** | Journal et captures de la séance 1 |
 
 ---
 
@@ -160,7 +160,7 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 ## 5. Défi de niveau 3 (si réalisé)
 
 - **Défi choisi** (A, B, C ou D) : D, accessibilité (audit Lighthouse)
-- **Démarche suivie** : audit Lighthouse sur les trois pages servies en local. Avant : Performance 98-99, Accessibility 100, Best Practices 100, SEO 90 sur les trois pages. Problème 1 : « Document does not have a meta description », corrigé par une meta description dans chaque page. Problème 2 : la navigation menait vers index.html qui était vide, page remplie avec le même squelette que les autres. Après : SEO ___ (à compléter après le nouvel audit)
+- **Démarche suivie** : audit Lighthouse sur les trois pages servies en local. Avant : Performance 98-99, Accessibility 100, Best Practices 100, SEO 90 sur les trois pages. Problème 1 : « Document does not have a meta description », corrigé par une meta description dans chaque page. Problème 2 : la navigation menait vers index.html qui était vide, page remplie avec le même squelette que les autres. Après : SEO 100 sur les trois pages, les autres scores ne changent pas
 - **Résultat** (captures dans `journal/seance-01/captures/`) : lighthouse-avant.png, lighthouse-apres.png
 - **Limites constatées** : les alertes de performance (render-blocking requests, unused CSS) viennent de Bootstrap chargé en entier depuis le CDN. On ne peut pas les corriger sans changer la façon de charger Bootstrap.
 
@@ -175,59 +175,63 @@ Pour le défi C (Tailwind), complétez la comparaison :
 
 ---
 
-## 6. Auto-évaluation finale (, de mémoire)
+## 6. Auto-évaluation finale ( de mémoire)
 
 **1. Quatre balises sémantiques de structure et leur rôle**
 
-> 
+> header : le haut de la page, avec le titre et le menu.  
+> nav : le menu avec les liens.  
+> main : le contenu principal de la page.  
+> footer : le bas de la page.
 
 **2. Pourquoi associer `label` et champ avec `for` et `id` ?**
 
-> 
+> Pour relier le texte au champ. Quand on clique sur le texte, on arrive dans le champ, et c'est mieux pour l'accessibilité.
 
 **3. Effet de `col-md-6` à 500 px, puis à 900 px**
 
-> 
+> À 500 px, le champ prend toute la largeur. À 900 px, il prend la moitié, donc deux champs peuvent être côte à côte.
 
 **4. Différence entre `container` et `container-fluid`**
 
-> 
+> container est centré avec des marges sur les côtés, container-fluid prend toute la largeur de l'écran.
 
 **5. Priorité entre `style.css` et Bootstrap pour une même propriété**
 
-> 
+> C'est style.css qui gagne, parce qu'il est chargé après Bootstrap, sauf si la règle de Bootstrap est plus précise.
 
 **6. Intérêt et coût d'un framework CSS**
 
-> 
+> Intérêt : on va plus vite, la page est jolie et s'adapte aux écrans sans écrire de CSS.  
+> Coût : il y a beaucoup de classes dans le HTML, il faut les apprendre, et le fichier est lourd.
 
 ---
 
 ## 7. Bilan
 
-- **Une notion maintenant claire** :
-- **Une notion encore floue** :
-- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) :
-- **Part du travail assistée par l'IA** (estimation en %) :
-- **Question à poser en début de séance 2** :
+- **Une notion maintenant claire** : les tailles de Bootstrap. md veut dire à partir de 768 px, c'est pour ça que le menu se replie et que les dates passent l'une sous l'autre en dessous.
+- **Une notion encore floue** : quelle règle CSS gagne quand il y en a plusieurs, je n'ai pas encore essayé car je n'ai rien écrit dans style.css.
+- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) : seance-01/liste.html, ligne 16, le bouton du menu sur mobile (data-bs-target, aria-controls, aria-expanded).
+- **Part du travail assistée par l'IA** (estimation en %) : 40 %
+- **Question à poser en début de séance 2** : comment PHP récupère ce qu'on a écrit dans le formulaire, et quelle est la différence entre get et post ?
 
 ### Niveau perçu après la séance
 
 | Compétence | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| Structure d'une page HTML | ☐ | ☐ | ☐ | ☐ |
-| Formulaire HTML | ☐ | ☐ | ☐ | ☐ |
-| CSS (sélecteurs, boîte, priorité) | ☐ | ☐ | ☐ | ☐ |
-| Grille Bootstrap | ☐ | ☐ | ☐ | ☐ |
-| Tests responsive | ☐ | ☐ | ☐ | ☐ |
+| Structure d'une page HTML | ☐ | ☐ | ☐ | [x] |
+| Formulaire HTML | ☐ | ☐ | [x] | ☐ |
+| CSS (sélecteurs, boîte, priorité) | ☐ | [x] | ☐ | ☐ |
+| Grille Bootstrap | ☐ | ☐ | [x] | ☐ |
+| Tests responsive | ☐ | ☐ | [x] | ☐ |
 
 ---
 
 ## 8. Liste de contrôle avant rendu
 
-- [ ] Pages validées sans erreur
-- [ ] Numéro ETU renseigné en tête de journal
-- [ ] Journal placé dans `journal/seance-01/` du dépôt public
-- [ ] Captures à 360, 768 et 1280 px dans `journal/seance-01/captures/`
-- [ ] Sources placées dans `seance-01/`, commits poussés
-- [ ] Tag `seance-01` créé et poussé
+- [x] Pages validées sans erreur
+- [x] Numéro ETU renseigné en tête de journal
+- [x] Journal placé dans `journal/seance-01/` du dépôt public
+- [x] Captures à 360, 768 et 1280 px dans `journal/seance-01/captures/`
+- [x] Sources placées dans `seance-01/`, commits poussés
+- [x] Tag `seance-01` créé et poussé
