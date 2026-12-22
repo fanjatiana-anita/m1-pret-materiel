@@ -1,10 +1,38 @@
+<?php
+  require __DIR__ . '/inc/db.php';
+
+  $pdo = connecter();
+  $id = (int) ($_GET['id'] ?? 0);
+
+  // Requête préparée : l'id ne se colle jamais directement dans le SQL
+  $requete = $pdo->prepare('SELECT * FROM equipements WHERE id = :id');
+  $requete->execute(['id' => $id]);
+  $equipement = $requete->fetch();   // false si aucun équipement
+
+  if ($equipement) {
+    // Historique : le prêt le plus récent en premier
+    $requete = $pdo->prepare('SELECT * FROM prets WHERE equipement_id = :id ORDER BY date_sortie DESC');
+    $requete->execute(['id' => $id]);
+    $historiquePret = $requete->fetchAll();
+  } else {
+    http_response_code(404);   // id invalide ou inexistant
+    $historiquePret = [];
+  }
+
+  $pastille = [
+    'Disponible' => 'success',
+    'Prêté'      => 'warning',
+    'En panne'   => 'danger',
+  ];
+  $titre = $equipement ? $equipement['designation'] : 'Équipement introuvable';
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Fiche du vidéoprojecteur VP-001 et historique de ses prêts.">
-  <title>Vidéoprojecteur | Prêt de matériel</title>
+  <meta name="description" content="Fiche d'un équipement et historique de ses prêts.">
+  <title><?= e($titre) ?> | Prêt de matériel</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="css/style.css" rel="stylesheet">
 </head>
@@ -30,22 +58,39 @@
   <main class="container my-4">
     <a href="liste.php">← Retour à la liste</a>
 
-    <div class="card mt-3">
-      <div class="card-body">
-        <h2 class="card-title h4">
-          VP-001 · Vidéoprojecteur
-          <span class="badge text-bg-success">Disponible</span>
-        </h2>
-        <p class="card-text">Salle B12 · acheté en 2023</p>
-        <a href="formulaire.php" class="btn btn-primary">Emprunter</a>
+    <?php if (!$equipement): ?>
+      <div class="alert alert-danger mt-3">Équipement introuvable.</div>
+    <?php else: ?>
+      <div class="card mt-3">
+        <div class="card-body">
+          <h2 class="card-title h4">
+            <?= e($equipement['reference']) ?> · <?= e($equipement['designation']) ?>
+            <span class="badge text-bg-<?= e($pastille[$equipement['etat']]) ?>"><?= e($equipement['etat']) ?></span>
+          </h2>
+          <?php if ($equipement['etat'] === 'Disponible'): ?>
+            <a href="formulaire.php?equipement=<?= (int) $equipement['id'] ?>" class="btn btn-primary">Emprunter</a>
+          <?php endif; ?>
+        </div>
       </div>
-    </div>
 
-    <h3 class="h5 mt-4">Historique des prêts</h3>
-    <ul class="list-group">
-      <li class="list-group-item">Rakoto · 12/11 → 14/11</li>
-      <li class="list-group-item">Rasoa · 03/11 → 05/11</li>
-    </ul>
+      <h3 class="h5 mt-4">Historique des prêts</h3>
+      <ul class="list-group">
+        <?php if (empty($historiquePret)): ?>
+          <li class="list-group-item">Aucun prêt pour cet équipement</li>
+        <?php else: ?>
+          <?php foreach ($historiquePret as $pret): ?>
+            <li class="list-group-item">
+              <?= e($pret['emprunteur']) ?> · <?= e($pret['date_sortie']) ?> →
+              <?php if ($pret['date_retour_effective'] !== null): ?>
+                rendu le <?= e($pret['date_retour_effective']) ?>
+              <?php else: ?>
+                retour prévu le <?= e($pret['date_retour_prevue']) ?> (en cours)
+              <?php endif; ?>
+            </li>
+          <?php endforeach; ?>
+        <?php endif; ?>
+      </ul>
+    <?php endif; ?>
   </main>
 
   <footer class="container border-top mt-4 py-3">

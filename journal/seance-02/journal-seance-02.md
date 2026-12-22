@@ -34,7 +34,7 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 | 12:15 | 1 | Trous complétés dans schema.sql, inc/db.php et init.php, base créée avec php init.php, .gitignore pour ne pas versionner l:e fichier .sqlite | Je ne me souvenais plus de certaines parties de PDO ; erreur « PDO::connect(): Argument #1 ($dsn) must be a valid data source name » | REFERENCES pour la clé étrangère, exec à la place de connect pour lancer le SQL du fichier. Résultat : « Base créée : 4 équipements » |
 | 12:35 | 2 | liste.php : tableau rempli par la base avec query et fetchAll, pastille de couleur selon l'état, message « Aucun équipement » si la liste est vide, liens de navigation passés en .php | Je ne me souvenais plus de l'écriture des tableaux en PHP ; erreur de syntaxe ligne 54 à cause de empty et du HTML écrit dans le bloc PHP | Tableau associatif $pastille (état => couleur), empty($equipements), syntaxe if: / else: / endif; avec ?> avant chaque morceau de HTML |
 | 13:05 | 3 | formulaire.php : liste des équipements disponibles lue dans la base, présélection avec ?equipement=, validation côté serveur, erreurs affichées avec les valeurs conservées, prêt enregistré et état changé dans une transaction, redirection vers liste.php | Colonne status au lieu de etat ; je ne savais pas comment organiser le traitement du POST | Correction de la requête, puis code du traitement |
-| | 4 | | | |
+| 13:35 | 4 | detail.php : fiche de l'équipement lue avec une requête préparée, pastille selon l'état, historique du plus récent au plus ancien avec « rendu le » ou « retour prévu », message et code 404 si l'id est faux, bouton Emprunter seulement si disponible ; redirection de formulaire.php vers detail.php?id= | Erreur de syntaxe sur endif, page qui ne recevait pas l'id ($_GET['identifiant']), requêtes avec concaténation | Correction: if: avec deux-points, $_GET['id'] avec (int), prepare et execute, fetch à la place de fetchObject, test de l'équipement introuvable |
 | | 5 | | | |
 | | 6 | | | |
 | | 7 | | | |
@@ -44,7 +44,7 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 **Partie 1 : quelle différence de comportement entre `php init.php` lancé une première fois et une seconde fois ? Quel rôle joue `PDO::ERRMODE_EXCEPTION` ? Pourquoi le fichier `.sqlite` n'est-il pas versionné ?**
 
 > Réponse : La première fois, le fichier data/pret.sqlite est créé avec les tables et les données. La deuxième fois, le message est le même (4 équipements) : les DROP TABLE IF EXISTS suppriment les tables avant de les recréer, donc la base repart de zéro au lieu d'avoir des doublons.
->
+>:
 > ERRMODE_EXCEPTION fait que PDO lance une exception quand une requête SQL échoue. L'erreur s'affiche avec le fichier et la ligne, au lieu de passer inaperçue.
 >
 > Le fichier .sqlite n'est pas versionné car on peut le recréer avec php init.php, et il change à chaque utilisation. Seuls schema.sql et init.php sont dans le dépôt.
@@ -168,6 +168,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Vérification effectuée** : php -l, tests du tableau de la section 3, état vérifié dans la liste, base recréée avec php init.php
 - **Apprentissage** : une transaction fait que l'INSERT et l'UPDATE réussissent ensemble ou sont annulés ensemble avec rollBack.
 
+### Échange n° 7
+
+- **Partie / niveau** : Partie 4 / niveau 2
+- **Essai seul avant le prompt** : detail.php écrit seule, mais erreur « unexpected token "endif" » ligne 52 et plusieurs points du cahier des charges manquants
+- **Prompt envoyé** : « J'ai déjà fait la partie 4, est-ce que tout est ok ? »
+- **Réponse retenue** : liste des problèmes et correction : $_GET['id'] au lieu de $_GET['identifiant'], requêtes préparées au lieu de la concaténation, fetch au lieu de fetchObject, message et code 404, condition sur etat au lieu de designation, lien Emprunter avec ?equipement=, e() sur tous les affichages, ORDER BY date_sortie DESC, redirection du formulaire vers detail.php?id=
+- **Réponse rejetée ou modifiée** : aucune
+- **Vérification effectuée** : php -l, pages detail.php?id=1, 2, 4, 99 et abc ouvertes, code 404 vérifié, prêt enregistré qui redirige vers la bonne fiche
+- **Apprentissage** : fetchObject renvoie un objet et pas un tableau, et un id pris dans l'URL doit passer par une requête préparée.
+
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
 ---
@@ -183,6 +193,9 @@ Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiq
 | `PHP Parse error: syntax error, unexpected token ")" in liste.php on line 54` | J'avais écrit `$equipements.empty()` : en PHP le point colle deux textes, et empty est une fonction | `empty($equipements)` | En PHP, on passe la variable à la fonction entre parenthèses |
 | HTML `<p>` écrit à l'intérieur du bloc `<?php ... ?>`, et `}` affiché comme texte dans la page | Mélange des accolades avec endforeach, HTML non séparé du PHP | Syntaxe `if: / else: / endif;`, `?>` avant le HTML, ligne `<tr><td colspan="4">` | Utiliser la syntaxe alternative dans les fichiers qui mélangent PHP et HTML |
 | `SQLSTATE[HY000]: General error: 1 no such column: status` (formulaire.php, ligne 5) | La colonne s'appelle etat dans schema.sql | `WHERE etat = 'Disponible'`, avec des apostrophes pour le texte | Relire schema.sql pour les noms de colonnes |
+| `PHP Parse error: syntax error, unexpected token "endif", expecting end of file` (detail.php, ligne 52) | `if (...) ?>` écrit sans les deux-points | `if (...): ?>` et `endif;` | Avec endif, toujours mettre `:` après la condition |
+| Repéré à la relecture : la page ne recevait pas l'id | Je lisais `$_GET['identifiant']` alors que le lien envoie `?id=` | `$_GET['id']` | Le nom dans $_GET doit être le même que dans l'URL |
+| Repéré à la relecture : `fetchObject()` utilisé avec `$equipement['reference']` | `fetchObject()` renvoie un objet, pas un tableau | `fetch()` | Utiliser fetch avec FETCH_ASSOC pour écrire `$ligne['colonne']` |
 
 ---
 

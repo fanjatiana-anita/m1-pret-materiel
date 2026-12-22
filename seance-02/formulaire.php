@@ -69,8 +69,8 @@
         throw $ex;
       }
 
-      // Redirection : F5 ne renverra pas le formulaire une 2e fois
-      header('Location: liste.php');
+      // Redirection vers la fiche de l'équipement : F5 ne renverra pas le formulaire une 2e fois
+      header('Location: detail.php?id=' . $valeurs['equipement']);
       exit;
     }
   }
