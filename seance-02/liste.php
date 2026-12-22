@@ -1,3 +1,15 @@
+<?php
+  require __DIR__ . '/inc/db.php';
+
+  $pdo = connecter();
+  $equipements = $pdo->query('SELECT * FROM equipements ORDER BY reference')->fetchAll();
+
+  $pastille = [
+    'Disponible'=> 'success',
+    'Prêté'=> 'warning',
+    'En panne'=> 'danger',
+  ];
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -18,9 +30,9 @@
         </button>
         <div class="collapse navbar-collapse" id="menu">
           <ul class="navbar-nav">
-            <li class="nav-item"><a class="nav-link" href="index.html">Accueil</a></li>
-            <li class="nav-item"><a class="nav-link active" aria-current="page" href="liste.html">Équipements</a></li>
-            <li class="nav-item"><a class="nav-link" href="formulaire.html">Nouveau prêt</a></li>
+            <li class="nav-item"><a class="nav-link" href="index.php">Accueil</a></li>
+            <li class="nav-item"><a class="nav-link active" aria-current="page" href="liste.php">Équipements</a></li>
+            <li class="nav-item"><a class="nav-link" href="formulaire.php">Nouveau prêt</a></li>
           </ul>
         </div>
       </div>
@@ -37,22 +49,21 @@
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td>VP-001</td><td>Vidéoprojecteur</td><td><span class="badge text-bg-success">Disponible</span></td>
-            <td><a class="btn btn-sm btn-outline-primary" href="detail.html?key=vp-001">Voir</a></td>
-          </tr>
-          <tr>
-            <td>TAB-001</td><td>Table</td><td><span class="badge text-bg-warning">Prêté</span></td>
-            <td><a class="btn btn-sm btn-outline-primary" href="detail.html?key=tab-001">Voir</a></td>
-          </tr>
-          <tr>
-            <td>MIN-001</td><td>Imprimante</td><td><span class="badge text-bg-danger">En panne</span></td>
-            <td><a class="btn btn-sm btn-outline-primary" href="detail.html?key=min-001">Voir</a></td>
-          </tr>
-          <tr>
-            <td>CH-001</td><td>Chaise</td><td><span class="badge text-bg-success">Disponible</span></td>
-            <td><a class="btn btn-sm btn-outline-primary" href="detail.html?key=ch-001">Voir</a></td>
-          </tr>
+
+          <?php if (empty($equipements)): ?>
+            <tr>
+              <td colspan="4">Aucun équipement</td>
+            </tr>
+          <?php else: ?>
+            <?php foreach ($equipements as $eq): ?>
+              <tr>
+                <td><?= e($eq['reference']) ?></td>
+                <td><?= e($eq['designation']) ?></td>
+                <td><span class="badge text-bg-<?= e($pastille[$eq['etat']]) ?>"><?= e($eq['etat']) ?></span></td>
+                <td><a class="btn btn-sm btn-outline-primary" href="detail.php?id=<?= (int) $eq['id'] ?>">Voir</a></td>
+              </tr>
+            <?php endforeach; ?>
+          <?php endif; ?>
         </tbody>
       </table>
     </div>
