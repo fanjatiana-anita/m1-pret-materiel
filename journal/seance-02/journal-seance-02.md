@@ -1,0 +1,257 @@
+# Journal de la séance 2 : PHP à l'ancienne et SQLite
+
+| | |
+|---|---|
+| **Numéro ETU** | ETU003255 |
+| **Nom et prénom** | ANDRIANIAINA Fanjatiana Anita|
+| **Date** | 22/12/2026 |
+| **Durée réelle** | |
+| **Dépôt public** | https://github.com/fanjatiana-anita/m1-pret-materiel |
+| **Chemin de ce journal** | `journal/seance-02/journal-seance-02.md` |
+| **Dernier commit** | |
+| **Système et version de PHP** | Linux Ubuntu 24.04 et PHP 8.4 |
+
+---
+
+## 1. Avant de commencer (3 min)
+
+Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (je pourrais l'enseigner).
+
+| Compétence | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Écrire du SQL (CREATE, INSERT, SELECT) | ☐ | ☐ | [x] | ☐ |
+| Connexion et requêtes avec PDO | ☐ | [x] | ☐ | ☐ |
+| Requêtes préparées | ☐ | ☐ | [x] | ☐ |
+| Traitement d'un formulaire POST | ☐ | ☐ | [x] | ☐ |
+| Échappement et failles XSS | ☐ | [x] | ☐ | ☐ |
+
+---
+
+## 2. Journal des étapes
+
+| Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
+|---|---|---|---|---|
+| 12:15 | 1 | Trous complétés dans schema.sql, inc/db.php et init.php, base créée avec php init.php, .gitignore pour ne pas versionner l:e fichier .sqlite | Je ne me souvenais plus de certaines parties de PDO ; erreur « PDO::connect(): Argument #1 ($dsn) must be a valid data source name » | REFERENCES pour la clé étrangère, exec à la place de connect pour lancer le SQL du fichier. Résultat : « Base créée : 4 équipements » |
+| 12:35 | 2 | liste.php : tableau rempli par la base avec query et fetchAll, pastille de couleur selon l'état, message « Aucun équipement » si la liste est vide, liens de navigation passés en .php | Je ne me souvenais plus de l'écriture des tableaux en PHP ; erreur de syntaxe ligne 54 à cause de empty et du HTML écrit dans le bloc PHP | Tableau associatif $pastille (état => couleur), empty($equipements), syntaxe if: / else: / endif; avec ?> avant chaque morceau de HTML |
+| 13:05 | 3 | formulaire.php : liste des équipements disponibles lue dans la base, présélection avec ?equipement=, validation côté serveur, erreurs affichées avec les valeurs conservées, prêt enregistré et état changé dans une transaction, redirection vers liste.php | Colonne status au lieu de etat ; je ne savais pas comment organiser le traitement du POST | Correction de la requête, puis code du traitement |
+| | 4 | | | |
+| | 5 | | | |
+| | 6 | | | |
+| | 7 | | | |
+
+### Questions posées par le TP
+
+**Partie 1 : quelle différence de comportement entre `php init.php` lancé une première fois et une seconde fois ? Quel rôle joue `PDO::ERRMODE_EXCEPTION` ? Pourquoi le fichier `.sqlite` n'est-il pas versionné ?**
+
+> Réponse : La première fois, le fichier data/pret.sqlite est créé avec les tables et les données. La deuxième fois, le message est le même (4 équipements) : les DROP TABLE IF EXISTS suppriment les tables avant de les recréer, donc la base repart de zéro au lieu d'avoir des doublons.
+>
+> ERRMODE_EXCEPTION fait que PDO lance une exception quand une requête SQL échoue. L'erreur s'affiche avec le fichier et la ligne, au lieu de passer inaperçue.
+>
+> Le fichier .sqlite n'est pas versionné car on peut le recréer avec php init.php, et il change à chaque utilisation. Seuls schema.sql et init.php sont dans le dépôt.
+
+**Partie 2 : quelle différence entre `<?= ... ?>` et `<?php echo ... ?>` ? Pourquoi `(int)` devant `$eq['id']` ?**
+
+> Réponse : `<?= ... ?>` est une écriture courte de `<?php echo ... ?>`, les deux affichent la valeur dans la page. La version courte est plus pratique dans le HTML.
+>
+> `(int)` transforme l'id en nombre entier avant de le mettre dans le lien. On est sûr que l'adresse contient seulement un nombre, et pas du texte qui pourrait casser le lien ou la page. Comme c'est forcément un nombre, pas besoin de e().
+
+**Partie 3 : que se passe-t-il à l'actualisation (F5) après un enregistrement ? Le résultat serait-il le même sans redirection ?**
+
+> Réponse : Après l'enregistrement, on arrive sur liste.php. F5 recharge seulement la liste, aucun nouveau prêt n'est créé.
+>
+> Sans la redirection, la page resterait celle du POST. F5 renverrait le formulaire une deuxième fois (le navigateur demande de confirmer le renvoi) et un deuxième prêt serait créé.
+
+**Partie 5 : combien de lignes étaient identiques entre vos pages avant la factorisation ? Quelle différence entre `include` et `require` ? Qu'y a-t-il de fragile dans le partage de variables entre fichiers ?**
+
+> Réponse :
+
+**Partie 6 : une requête préparée suffit-elle à elle seule à protéger l'application ? L'échappement HTML et la requête préparée sont-ils interchangeables ?**
+
+> Réponse :
+
+---
+
+## 3. Tests du formulaire (partie 3)
+
+| Test | Résultat observé | Conforme au cahier des charges ? |
+|---|---|---|
+| Formulaire vide | 3 messages : nom obligatoire, e-mail invalide, dates obligatoires | Oui |
+| E-mail invalide | Message « L'adresse e-mail n'est pas valide », le nom saisi reste dans le champ | Oui |
+| Retour antérieur à la sortie | Message « Le retour prévu ne peut pas être avant la date de sortie » | Oui |
+| Prêt valide : prêt enregistré, état de l'équipement modifié | Redirection vers liste.php, le Raspberry Pi passe de Disponible à Prêté, le prêt apparaît dans la table prets | Oui |
+| Actualisation (F5) après enregistrement | La liste se recharge, aucun prêt en double | Oui |
+| Équipement déjà prêté, valeur du champ modifiée dans les outils de développement | value changée en 2 (ordinateur portable, déjà prêté) : message « Cet équipement n'est pas disponible », rien n'est enregistré | Oui |
+
+---
+
+## 4. Expériences de sécurité (partie 6)
+
+### Expérience A : injection SQL
+
+- **Requête avec concaténation** (copiez la ligne de code) :
+- **Recherche normale** (valeur saisie et résultat) :
+- **Recherche `' OR '1'='1`** : requête obtenue, résultat affiché, explication :
+- **Correction appliquée** (copiez la ligne de code) :
+- **Résultat après correction** :
+
+### Expérience B : faille XSS
+
+- **Ligne de code sans échappement** :
+- **Valeur enregistrée** :
+- **Comportement observé dans la page** :
+- **Explication** :
+- **Correction appliquée et résultat** :
+
+---
+
+## 5. Journal IA
+
+Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » et passez à la section suivante.
+
+### Échange n° 1
+
+- **Partie / niveau** : Partie 1 / niveau 1
+- **Essai seul avant le prompt** (durée, résultat) : schema.sql rempli seule, mais FOREIGN KEY à la place de REFERENCES ; trous de db.php laissés vides ; connect et méthode manquante dans init.php
+- **Prompt envoyé** : « Je ne me souviens pas de certaines parties du PDO de PHP. »
+- **Réponse retenue** (résumé) : explication de chaque trou : le DSN commence par sqlite, ERRMODE_EXCEPTION pour avoir une exception en cas d'erreur, FETCH_ASSOC pour des tableaux associatifs, exec pour lancer du SQL sans résultat, fetchColumn pour lire une seule valeur, REFERENCES pour la clé étrangère
+- **Réponse rejetée ou modifiée**, avec la raison : aucune, j'ai écrit les corrections moi-même
+- **Vérification effectuée** (documentation PHP, test dans le navigateur, relecture du code) : lancement de php init.php
+- **Apprentissage** (une phrase, avec vos mots) : exec sert à lancer du SQL qui ne renvoie rien, query sert quand on veut lire un résultat.
+
+### Échange n° 2
+
+- **Partie / niveau** : Partie 1 / niveau 1
+- **Essai seul avant le prompt** : php init.php lancé, erreur PDO::connect()
+- **Prompt envoyé** : message d'erreur collé tel quel
+- **Réponse retenue** : il restait connect à la ligne 9 de init.php. En PHP 8.4, PDO::connect() sert à ouvrir une connexion, donc PHP a pris le texte de schema.sql pour une adresse de base
+- **Réponse rejetée ou modifiée** : aucune
+- **Vérification effectuée** : php init.php affiche « Base créée : 4 équipements », relancé une deuxième fois avec le même résultat
+- **Apprentissage** : lire le nom de la fonction dans le message d'erreur aide à trouver la ligne fautive.
+
+### Échange n° 3
+
+- **Partie / niveau** : Partie 2 / niveau 1
+- **Essai seul avant le prompt** : trous de liste.php complétés seule (query, fetchAll, e, etat)
+- **Prompt envoyé** : « J'ai fait la partie 2, est-ce exact ? »
+- **Réponse retenue** : les trous étaient justes, mais il manquait la pastille de couleur, le message « Aucun équipement » et les liens de navigation encore en .html
+- **Réponse rejetée ou modifiée** : aucune
+- **Vérification effectuée** : php -l liste.php, page ouverte avec php -S localhost:8000
+- **Apprentissage** : après avoir renommé les pages en .php, il faut aussi changer tous les liens.
+
+### Échange n° 4
+
+- **Partie / niveau** : Partie 2 / niveau 1
+- **Essai seul avant le prompt** : je ne me souvenais plus de la syntaxe
+- **Prompt envoyé** : « Comment écrire des tableaux en PHP ? »
+- **Réponse retenue** : tableau simple avec des numéros, tableau associatif avec clé => valeur, lecture avec une variable entre crochets
+- **Réponse rejetée ou modifiée** : aucune
+- **Vérification effectuée** : tableau $pastille écrit seule dans liste.php
+- **Apprentissage** : $eq est déjà un tableau associatif, c'est pour ça qu'on écrit $eq['etat'].
+
+### Échange n° 5
+
+- **Partie / niveau** : Partie 2 / niveau 1
+- **Essai seul avant le prompt** : condition et boucle écrites seule, erreur « syntax error, unexpected token ")" » ligne 54
+- **Prompt envoyé** : « Des erreurs apparaissent pour les balises PHP et la fonction empty »
+- **Réponse retenue** : explication des erreurs, puis correction: empty($equipements), syntaxe if: / else: / endif;, ligne de tableau avec colspan à la place du p
+- **Réponse rejetée ou modifiée** : aucune
+- **Vérification effectuée** : php -l sans erreur, pastilles affichées, base vidée pour voir « Aucun équipement », puis php init.php pour la recréer
+- **Apprentissage** : dans un fichier qui mélange PHP et HTML, on ferme ?> avant chaque morceau de HTML et on utilise endif / endforeach au lieu des accolades.
+
+### Échange n° 6
+
+- **Partie / niveau** : Partie 3 / niveau 2
+- **Essai seul avant le prompt** : requête des équipements disponibles écrite seule, mais avec status au lieu de etat ; plusieurs essais pour le traitement du POST sans y arriver
+- **Prompt envoyé** : « J'ai essayé de faire, est-ce que tout est ok ? »
+- **Réponse retenue** : relecture (colonne etat, apostrophes pour le texte en SQL, select encore écrit à la main), puis code du traitement : validation, tableau $erreurs, requêtes préparées, transaction, redirection
+- **Réponse rejetée ou modifiée** : aucune, code relu bloc par bloc avec les commentaires
+- **Vérification effectuée** : php -l, tests du tableau de la section 3, état vérifié dans la liste, base recréée avec php init.php
+- **Apprentissage** : une transaction fait que l'INSERT et l'UPDATE réussissent ensemble ou sont annulés ensemble avec rollBack.
+
+*(Dupliquez le bloc autant de fois que nécessaire.)*
+
+---
+
+## 6. Erreurs et corrections
+
+Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiqués.
+
+| Message d'erreur exact | Cause trouvée | Correction | Comment l'éviter |
+|---|---|---|---|
+| `PDO::connect(): Argument #1 ($dsn) must be a valid data source name` (init.php, ligne 9) | J'avais écrit connect au lieu de exec, donc PHP a pris le SQL pour une adresse de connexion | connect remplacé par exec | La connexion se fait une seule fois dans connecter(), ensuite on utilise exec ou query |
+| Clé étrangère mal écrite dans schema.sql : `FOREIGN KEY equipements(id)` | Sur la ligne d'une colonne, on n'écrit pas FOREIGN KEY | `REFERENCES equipements(id)` | Retenir : REFERENCES sur la colonne, FOREIGN KEY seulement en fin de table |
+| `PHP Parse error: syntax error, unexpected token ")" in liste.php on line 54` | J'avais écrit `$equipements.empty()` : en PHP le point colle deux textes, et empty est une fonction | `empty($equipements)` | En PHP, on passe la variable à la fonction entre parenthèses |
+| HTML `<p>` écrit à l'intérieur du bloc `<?php ... ?>`, et `}` affiché comme texte dans la page | Mélange des accolades avec endforeach, HTML non séparé du PHP | Syntaxe `if: / else: / endif;`, `?>` avant le HTML, ligne `<tr><td colspan="4">` | Utiliser la syntaxe alternative dans les fichiers qui mélangent PHP et HTML |
+| `SQLSTATE[HY000]: General error: 1 no such column: status` (formulaire.php, ligne 5) | La colonne s'appelle etat dans schema.sql | `WHERE etat = 'Disponible'`, avec des apostrophes pour le texte | Relire schema.sql pour les noms de colonnes |
+
+---
+
+## 7. Défi de niveau 3 (si réalisé)
+
+- **Défi choisi** (A, B, C ou D) :
+- **Démarche suivie** :
+- **Résultat** (captures dans `journal/seance-02/captures/`) :
+- **Limites constatées** :
+
+---
+
+## 8. Auto-évaluation finale (sans IA, de mémoire)
+
+**1. Différence entre GET et POST, avec un usage de chacun dans l'application**
+
+> 
+
+**2. Pourquoi une requête préparée plutôt qu'une concaténation ?**
+
+> 
+
+**3. Rôle de `htmlspecialchars`, et faille évitée**
+
+> 
+
+**4. Pourquoi rediriger après un POST réussi ?**
+
+> 
+
+**5. Différence entre `include` et `require`**
+
+> 
+
+**6. Deux défauts de l'organisation actuelle du code (une page, un fichier)**
+
+> 
+
+---
+
+## 9. Bilan
+
+- **Une notion maintenant claire** :
+- **Une notion encore floue** :
+- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) :
+- **Part du travail assistée par l'IA** (estimation en %) :
+- **Trois répétitions ou défauts repérés dans mon code actuel** (pour la séance 3) :
+  1.
+  2.
+  3.
+- **Question à poser en début de séance 3** :
+
+### Niveau perçu après la séance
+
+| Compétence | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Écrire du SQL (CREATE, INSERT, SELECT) | ☐ | ☐ | ☐ | ☐ |
+| Connexion et requêtes avec PDO | ☐ | ☐ | ☐ | ☐ |
+| Requêtes préparées | ☐ | ☐ | ☐ | ☐ |
+| Traitement d'un formulaire POST | ☐ | ☐ | ☐ | ☐ |
+| Échappement et failles XSS | ☐ | ☐ | ☐ | ☐ |
+
+---
+
+## 10. Liste de contrôle avant rendu
+
+- [ ] `php init.php` recrée la base sans erreur
+- [ ] Numéro ETU renseigné en tête de journal
+- [ ] Journal placé dans `journal/seance-02/` du dépôt public
+- [ ] Captures dans `journal/seance-02/captures/`
+- [ ] Sources placées dans `seance-02/`, fichier `.sqlite` non versionné, commits poussés
+- [ ] Tag `seance-02` créé et poussé
