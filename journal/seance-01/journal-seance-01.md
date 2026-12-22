@@ -36,7 +36,7 @@ Une ligne par étape, remplie pendant le travail.
 | 00:05 | 2 | Formulaire de prêt dans formulaire.html avec le même en-tête et pied de page, trous complétés, validation HTML | E-mail mis en type text, donc pas vérifié ; liste des équipements incomplète | Passage en type email, ajout des 4 équipements dans le select |
 | 00:24 | 3 | Ajout des liens Bootstrap, puis des classes du cahier des charges sur liste.html et formulaire.html (navbar, container, tableau, pastilles, boutons, formulaire, pied de page) | Je ne savais pas quelles classes utiliser pour chaque point | Liste des classes par point, puis application sur les deux pages et validation HTML. Pas de CSS personnalisé, Bootstrap a suffi |
 | 00:45 | 4 | Test de liste.html et formulaire.html à 360, 768 et 1280 px dans les outils de développement, 6 captures dans captures/ | À 360 px le tableau est plus large que l'écran | Le tableau est dans un table-responsive : il défile dans son cadre et la page ne déborde plus |
-| | 5 | | | |
+| 03:40 | 5 | Page detail.html d'après la maquette : même navigation et pied de page, lien de retour, fiche de l'équipement, bouton Emprunter vers le formulaire, historique des prêts | Erreur du validateur : un ul ne peut pas être dans un span ; mise en forme de la fiche | Titre h3 + liste à la place du span ; composants Card et List group de Bootstrap |
 | | 6 | | | |
 
 ### Questions posées par le TP
@@ -120,6 +120,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Vérification effectuée** : test à 360 px dans les outils de développement
 - **Apprentissage** : table-responsive ajoute un défilement horizontal au tableau seulement.
 
+### Échange n° 7
+
+- **Partie / niveau** : Partie 5 / niveau 2
+- **Essai seul avant le prompt** : première version de detail.html faite seule, avec une erreur de validation
+- **Prompt envoyé** : « Je ne sais pas comment faire la mise en forme de detail.html. »
+- **Réponse retenue** : pistes (card, badge, list group, lien stylé en bouton), puis page corrigée
+- **Réponse rejetée ou modifiée** : aucune
+- **Vérification effectuée** : validation HTML, liens Voir et Emprunter testés
+- **Apprentissage** : un span ne contient que du texte en ligne, pas de bloc comme ul.
+
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
 ---
@@ -132,6 +142,7 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 | Page valide mais non sémantique | J'avais rempli les trous avec div et span | Remplacement par header, nav, main | Relire les objectifs du TP, pas seulement le validateur |
 | 4e ligne en dehors du tableau de données | Ligne ajoutée après `</tbody>` | Ligne déplacée dans le tbody | Regarder où se ferme chaque balise |
 | Un e-mail sans @ était accepté | Champ e-mail en type text | Type email | Choisir le bon type pour chaque champ |
+| Element “ul” not allowed as child of element “span” | Liste placée dans un span | Titre h3 puis ul, sans span | Réserver span au texte dans une ligne |
 
 ---
 
