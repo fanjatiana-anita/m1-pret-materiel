@@ -37,7 +37,7 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 | 13:35 | 4 | detail.php : fiche de l'équipement lue avec une requête préparée, pastille selon l'état, historique du plus récent au plus ancien avec « rendu le » ou « retour prévu », message et code 404 si l'id est faux, bouton Emprunter seulement si disponible ; redirection de formulaire.php vers detail.php?id= | Erreur de syntaxe sur endif, page qui ne recevait pas l'id ($_GET['identifiant']), requêtes avec concaténation | Correction: if: avec deux-points, $_GET['id'] avec (int), prepare et execute, fetch à la place de fetchObject, test de l'équipement introuvable |
 | 14:05 | 5 | inc/header.php et inc/footer.php créés, les 4 pages (index, liste, formulaire, detail) les utilisent avec require ; titre, description et lien actif donnés par les variables $titre, $description et $page | Mes fichiers header.php et footer.php étaient comportaient des erreurs, les pages gardaient leur propre en-tête | correction de contenu des deux fichiers et modification des pages ; header inclus après le traitement du POST dans formulaire.php pour que la redirection marche encore |
 | 14:20 | 6 | Expérience A : champ de recherche en GET dans liste.php, requête par concaténation, essais d'injection, puis correction avec une requête préparée. Expérience B : e() retiré dans detail.php, prêt enregistré avec un script dans le nom, puis e() remis | Comprendre pourquoi ' OR '1'='1 renvoie tout | Requête affichée pour voir où se ferment les apostrophes ; test complémentaire avec zzz' OR 1=1 -- |
-| | 7 | | | |
+| 14:41 | 7 | Défi B : recherche de la liste par désignation et par état, combinables, avec une requête préparée ; tests des combinaisons et de valeurs modifiées dans l'URL ; 2 captures | Construire une requête dont les filtres sont facultatifs sans revenir à la concaténation | Tableaux $conditions (morceaux de SQL écrits dans le code) et $parametres (valeurs saisies), assemblés avec implode puis prepare et execute |
 
 ### Questions posées par le TP
 
@@ -207,6 +207,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Vérification effectuée** : recherches Raspberry, ' OR '1'='1, zzz' OR 1=1 -- et ' avant et après correction ; code HTML de la fiche avec et sans e() ; base recréée avec php init.php
 - **Apprentissage** : la requête préparée protège le SQL et e() protège l'affichage, une seule ne suffit pas.
 
+### Échange n° 10
+
+- **Partie / niveau** : Partie 7, défi B / niveau 3
+- **Essai seul avant le prompt** : début de recherche avec l'état, mais je ne savais pas comment construire une requête avec des filtres facultatifs 
+- **Prompt envoyé** : « J'ai fait celui de B du tp, est-ce correct ce que j'ai fait ? », puis « J'ai fait mais j'ignore comment l'implémenter correctement »
+- **Réponse retenue** : démarche (liste des états autorisés, tableaux $conditions et $parametres, implode), puis brouillon écrit  dans liste.php, avec les raisons de chaque choix
+- **Réponse rejetée ou modifiée** : aucune
+- **Vérification effectuée** : tests de toutes les combinaisons, valeurs inventées dans l'URL, essai d'injection, validation HTML, 2 captures
+- **Apprentissage** : on peut assembler une requête morceau par morceau sans danger si les morceaux viennent du code et que les valeurs saisies passent toujours par execute.
+
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
 ---
@@ -232,10 +242,26 @@ Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiq
 
 ## 7. Défi de niveau 3 (si réalisé)
 
-- **Défi choisi** (A, B, C ou D) :
+- **Défi choisi** (A, B, C ou D) : B, recherche complète (désignation et état, combinables)
 - **Démarche suivie** :
-- **Résultat** (captures dans `journal/seance-02/captures/`) :
-- **Limites constatées** :
+  - Ajout d'une liste déroulante « État » à côté du champ de recherche, avec une option « Tous les états ». Les options viennent du tableau $pastille, et l'état choisi reste sélectionné après la recherche.
+  - L'état reçu dans l'URL est accepté seulement s'il fait partie des clés de $pastille (array_key_exists). Sinon il est ignoré. Choix : on n'accepte que les valeurs prévues, et la liste des états n'est écrite qu'à un seul endroit.
+  - La requête est construite avec deux tableaux : $conditions reçoit les morceaux de SQL (`designation LIKE :q`, `etat = :etat`), $parametres reçoit les valeurs saisies. Chaque filtre n'est ajouté que s'il n'est pas vide. Choix : une requête fixe ne peut pas gérer les 4 cas (aucun filtre, l'un, l'autre, les deux).
+  - Assemblage : `SELECT * FROM equipements`, puis `WHERE` et les conditions reliées par `AND` avec implode, puis `ORDER BY reference`, et enfin prepare et execute. Choix : c'est sûr car les morceaux de SQL sont écrits dans le code, ce que tape l'utilisateur va seulement dans $parametres. C'est l'inverse de la concaténation de la partie 6.
+  - Recherche en GET : elle ne modifie rien dans la base, et l'adresse peut être gardée ou partagée.
+- **Résultat** (captures dans `journal/seance-02/captures/`) : defi-b-recherche.png (Vidéo + Disponible : VP-001 seulement), defi-b-etat.png (Disponible : RP-003 et VP-001). Tests :
+
+  | Désignation | État | Résultat |
+  |---|---|---|
+  | (vide) | (vide) | les 4 équipements |
+  | o | (vide) | PC-014, VP-001 |
+  | (vide) | Disponible | RP-003, VP-001 |
+  | Vidéo | Disponible | VP-001 |
+  | Vidéo | Prêté | Aucun équipement |
+  | `' OR 1=1 --` | (vide) | Aucun équipement |
+  | (vide) | `xxx` ou `' OR 1=1 --` écrit dans l'URL | les 4 équipements, l'état est ignoré |
+
+- **Limites constatées** : les caractères % et _ tapés dans la recherche gardent leur sens spécial dans LIKE (par exemple « _ » trouve tout). La recherche ne porte que sur la désignation, pas sur la référence. Avec beaucoup d'équipements, il faudrait une pagination (défi C).
 
 ---
 
@@ -243,51 +269,55 @@ Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiq
 
 **1. Différence entre GET et POST, avec un usage de chacun dans l'application**
 
-> 
+> GET met les données dans l'adresse, on s'en sert pour lire ou chercher : la recherche de liste.php (liste.php?q=...) et detail.php?id=1.
+>
+> POST envoie les données dans la requête, pas dans l'adresse. On s'en sert pour créer ou modifier : l'enregistrement d'un prêt dans formulaire.php.
 
 **2. Pourquoi une requête préparée plutôt qu'une concaténation ?**
 
-> 
+> Avec la concaténation, ce que tape l'utilisateur devient une partie du SQL, il peut changer la requête (injection SQL, comme avec ' OR 1=1 --). Avec une requête préparée, la valeur est envoyée à part et reste du texte.
 
 **3. Rôle de `htmlspecialchars`, et faille évitée**
 
-> 
+> Il transforme les caractères comme < > et les guillemets pour qu'ils s'affichent comme du texte. Ça évite la faille XSS : un script enregistré dans un nom ne s'exécute pas dans la page.
 
 **4. Pourquoi rediriger après un POST réussi ?**
 
-> 
+> Pour que F5 ne renvoie pas le formulaire. Sans redirection, le prêt serait enregistré une deuxième fois.
 
 **5. Différence entre `include` et `require`**
 
-> 
+> Si le fichier n'existe pas, include donne juste un avertissement et la page continue, require arrête la page avec une erreur.
 
 **6. Deux défauts de l'organisation actuelle du code (une page, un fichier)**
 
-> 
+> Chaque page mélange tout : les requêtes SQL, la validation et le HTML dans le même fichier, c'est long à lire.
+>
+> Le même code est répété dans plusieurs pages, par exemple le tableau $pastille dans liste.php et detail.php, et les requêtes sur les équipements.
 
 ---
 
 ## 9. Bilan
 
-- **Une notion maintenant claire** :
-- **Une notion encore floue** :
-- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) :
-- **Part du travail assistée par l'IA** (estimation en %) :
+- **Une notion maintenant claire** : la différence entre requête préparée et échappement : l'une protège le SQL, l'autre l'affichage, il faut les deux.
+- **Une notion encore floue** : les transactions, surtout le rollBack et le throw dans le catch.
+- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) : seance-02/formulaire.php, ligne 69 : `throw $ex;` après le rollBack.
+- **Part du travail assistée par l'IA** (estimation en %) : 60 %
 - **Trois répétitions ou défauts repérés dans mon code actuel** (pour la séance 3) :
-  1.
-  2.
-  3.
-- **Question à poser en début de séance 3** :
+  1. Le tableau $pastille est copié dans liste.php et detail.php.
+  2. Chaque page fait ses propres requêtes SQL au milieu du HTML, il n'y a pas d'endroit unique pour lire les équipements et les prêts.
+  3. Les valeurs « Disponible », « Prêté » et « En panne » sont écrites à la main à plusieurs endroits (schema.sql, formulaire.php, detail.php, liste.php).
+- **Question à poser en début de séance 3** : comment séparer le code SQL du HTML pour ne plus répéter les mêmes requêtes dans chaque page ?
 
 ### Niveau perçu après la séance
 
 | Compétence | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| Écrire du SQL (CREATE, INSERT, SELECT) | ☐ | ☐ | ☐ | ☐ |
-| Connexion et requêtes avec PDO | ☐ | ☐ | ☐ | ☐ |
-| Requêtes préparées | ☐ | ☐ | ☐ | ☐ |
-| Traitement d'un formulaire POST | ☐ | ☐ | ☐ | ☐ |
-| Échappement et failles XSS | ☐ | ☐ | ☐ | ☐ |
+| Écrire du SQL (CREATE, INSERT, SELECT) | ☐ | ☐ | [x] | ☐ |
+| Connexion et requêtes avec PDO | ☐ | ☐ | [x] | ☐ |
+| Requêtes préparées | ☐ | ☐ | [x] | ☐ |
+| Traitement d'un formulaire POST | ☐ | [x] | ☐ | ☐ |
+| Échappement et failles XSS | ☐ | ☐ | [x] | ☐ |
 
 ---
 
