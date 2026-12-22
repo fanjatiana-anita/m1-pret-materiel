@@ -77,37 +77,12 @@
 
   // Liste déroulante : seulement les équipements disponibles
   $equipements = $pdo->query("SELECT id, reference, designation FROM equipements WHERE etat = 'Disponible' ORDER BY reference")->fetchAll();
-?>
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Formulaire pour enregistrer un nouveau prêt de matériel.">
-  <title>Nouveau prêt | Prêt de matériel</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="css/style.css" rel="stylesheet">
-</head>
-<body>
-  <header>
-    <nav class="navbar navbar-expand-md bg-body-tertiary">
-      <div class="container">
-        <h1 class="navbar-brand mb-0">Prêt de matériel</h1>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Afficher le menu">
-          <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse" id="menu">
-          <ul class="navbar-nav">
-            <li class="nav-item"><a class="nav-link" href="index.php">Accueil</a></li>
-            <li class="nav-item"><a class="nav-link" href="liste.php">Équipements</a></li>
-            <li class="nav-item"><a class="nav-link active" aria-current="page" href="formulaire.php">Nouveau prêt</a></li>
-          </ul>
-        </div>
-      </div>
-    </nav>
-  </header>
 
-  <main class="container my-4">
+  $titre = 'Nouveau prêt';
+  $description = 'Formulaire pour enregistrer un nouveau prêt de matériel.';
+  $page = 'formulaire';   // lien actif de la navigation
+  require __DIR__ . '/inc/header.php';
+?>
     <h2>Nouveau prêt</h2>
     <?php if (!empty($erreurs)): ?>
       <div class="alert alert-danger">
@@ -159,11 +134,4 @@
 
       <button type="submit" class="btn btn-primary">Enregistrer le prêt</button>
     </form>
-  </main>
-
-  <footer class="container border-top mt-4 py-3">
-    <p class="text-center text-body-secondary mb-0">© 2026 ITUniversity</p>
-  </footer>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+<?php require __DIR__ . '/inc/footer.php'; ?>

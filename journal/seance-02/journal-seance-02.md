@@ -35,7 +35,7 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 | 12:35 | 2 | liste.php : tableau rempli par la base avec query et fetchAll, pastille de couleur selon l'état, message « Aucun équipement » si la liste est vide, liens de navigation passés en .php | Je ne me souvenais plus de l'écriture des tableaux en PHP ; erreur de syntaxe ligne 54 à cause de empty et du HTML écrit dans le bloc PHP | Tableau associatif $pastille (état => couleur), empty($equipements), syntaxe if: / else: / endif; avec ?> avant chaque morceau de HTML |
 | 13:05 | 3 | formulaire.php : liste des équipements disponibles lue dans la base, présélection avec ?equipement=, validation côté serveur, erreurs affichées avec les valeurs conservées, prêt enregistré et état changé dans une transaction, redirection vers liste.php | Colonne status au lieu de etat ; je ne savais pas comment organiser le traitement du POST | Correction de la requête, puis code du traitement |
 | 13:35 | 4 | detail.php : fiche de l'équipement lue avec une requête préparée, pastille selon l'état, historique du plus récent au plus ancien avec « rendu le » ou « retour prévu », message et code 404 si l'id est faux, bouton Emprunter seulement si disponible ; redirection de formulaire.php vers detail.php?id= | Erreur de syntaxe sur endif, page qui ne recevait pas l'id ($_GET['identifiant']), requêtes avec concaténation | Correction: if: avec deux-points, $_GET['id'] avec (int), prepare et execute, fetch à la place de fetchObject, test de l'équipement introuvable |
-| | 5 | | | |
+| 14:05 | 5 | inc/header.php et inc/footer.php créés, les 4 pages (index, liste, formulaire, detail) les utilisent avec require ; titre, description et lien actif donnés par les variables $titre, $description et $page | Mes fichiers header.php et footer.php étaient comportaient des erreurs, les pages gardaient leur propre en-tête | correction de contenu des deux fichiers et modification des pages ; header inclus après le traitement du POST dans formulaire.php pour que la redirection marche encore |
 | | 6 | | | |
 | | 7 | | | |
 
@@ -63,7 +63,11 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 
 **Partie 5 : combien de lignes étaient identiques entre vos pages avant la factorisation ? Quelle différence entre `include` et `require` ? Qu'y a-t-il de fragile dans le partage de variables entre fichiers ?**
 
-> Réponse :
+> Réponse : Avant la factorisation, 31 lignes étaient identiques dans chacune des 4 pages (en-tête, navigation, pied de page). Seuls le titre, la description et le lien actif changeaient.
+>
+> Si le fichier n'existe pas, include affiche un avertissement et la page continue, alors que require arrête tout avec une erreur. Pour le header et le footer, require est mieux car la page n'a pas de sens sans eux.
+>
+> Ce qui est fragile : header.php utilise $titre, $description et $page sans savoir qui les a définies. Si une page oublie une variable ou fait une faute de frappe, rien ne prévient et le titre est faux. Une page peut aussi écraser une variable du header sans le vouloir.
 
 **Partie 6 : une requête préparée suffit-elle à elle seule à protéger l'application ? L'échappement HTML et la requête préparée sont-ils interchangeables ?**
 
@@ -178,6 +182,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Vérification effectuée** : php -l, pages detail.php?id=1, 2, 4, 99 et abc ouvertes, code 404 vérifié, prêt enregistré qui redirige vers la bonne fiche
 - **Apprentissage** : fetchObject renvoie un objet et pas un tableau, et un id pris dans l'URL doit passer par une requête préparée.
 
+### Échange n° 8
+
+- **Partie / niveau** : Partie 5 / niveau 2
+- **Essai seul avant le prompt** : fichiers inc/header.php et inc/footer.php créés, mais restés vides ; pages pas encore modifiées
+- **Prompt envoyé** : « J'ai fait la partie 5, est-ce correct ? Où se trouve le problème ? »
+- **Réponse retenue** : explication de la démarche (variables définies avant le require, lien actif choisi avec une condition)
+- **Réponse rejetée ou modifiée** : aucune
+- **Vérification effectuée** : php -l sur toutes les pages, titre et lien actif vérifiés sur chaque page, 404 de detail.php et redirection du formulaire toujours bons, validation HTML sans erreur
+- **Apprentissage** : un fichier inclus voit les variables de la page qui l'inclut, et il faut faire la redirection avant d'inclure le header car rien ne doit être affiché avant header('Location').
+
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
 ---
@@ -196,6 +210,7 @@ Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiq
 | `PHP Parse error: syntax error, unexpected token "endif", expecting end of file` (detail.php, ligne 52) | `if (...) ?>` écrit sans les deux-points | `if (...): ?>` et `endif;` | Avec endif, toujours mettre `:` après la condition |
 | Repéré à la relecture : la page ne recevait pas l'id | Je lisais `$_GET['identifiant']` alors que le lien envoie `?id=` | `$_GET['id']` | Le nom dans $_GET doit être le même que dans l'URL |
 | Repéré à la relecture : `fetchObject()` utilisé avec `$equipement['reference']` | `fetchObject()` renvoie un objet, pas un tableau | `fetch()` | Utiliser fetch avec FETCH_ASSOC pour écrire `$ligne['colonne']` |
+| Fichiers inc/header.php et inc/footer.php vides (0 octet) | Contenu jamais écrit ou pas enregistré | Contenu ajouté, puis require dans chaque page | Enregistrer (Ctrl + S) et vérifier la page dans le navigateur |
 
 ---
 
