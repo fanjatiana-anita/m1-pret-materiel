@@ -2,7 +2,16 @@
   require __DIR__ . '/inc/db.php';
 
   $pdo = connecter();
-  $equipements = $pdo->query('SELECT * FROM equipements ORDER BY reference')->fetchAll();
+  $q = trim($_GET['q'] ?? '');
+
+  // Expérience A, version vulnérable (concaténation) : NE PAS utiliser
+  // $sql = "SELECT * FROM equipements WHERE designation LIKE '%" . $q . "%' ORDER BY reference";
+  // $equipements = $pdo->query($sql)->fetchAll();
+
+  // Correction : requête préparée, la valeur est envoyée à part du SQL
+  $requete = $pdo->prepare('SELECT * FROM equipements WHERE designation LIKE :q ORDER BY reference');
+  $requete->execute(['q' => '%' . $q . '%']);
+  $equipements = $requete->fetchAll();
 
   $pastille = [
     'Disponible'=> 'success',
@@ -16,6 +25,15 @@
   require __DIR__ . '/inc/header.php';
 ?>
     <h2>Équipements</h2>
+
+    <form method="get" action="liste.php" class="mb-3">
+      <label for="q" class="form-label">Rechercher une désignation</label>
+      <div class="input-group">
+        <input type="search" id="q" name="q" class="form-control" value="<?= e($q) ?>">
+        <button type="submit" class="btn btn-outline-primary">Rechercher</button>
+      </div>
+    </form>
+
     <div class="table-responsive">
       <table class="table table-striped table-hover align-middle">
         <thead>

@@ -36,7 +36,7 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 | 13:05 | 3 | formulaire.php : liste des équipements disponibles lue dans la base, présélection avec ?equipement=, validation côté serveur, erreurs affichées avec les valeurs conservées, prêt enregistré et état changé dans une transaction, redirection vers liste.php | Colonne status au lieu de etat ; je ne savais pas comment organiser le traitement du POST | Correction de la requête, puis code du traitement |
 | 13:35 | 4 | detail.php : fiche de l'équipement lue avec une requête préparée, pastille selon l'état, historique du plus récent au plus ancien avec « rendu le » ou « retour prévu », message et code 404 si l'id est faux, bouton Emprunter seulement si disponible ; redirection de formulaire.php vers detail.php?id= | Erreur de syntaxe sur endif, page qui ne recevait pas l'id ($_GET['identifiant']), requêtes avec concaténation | Correction: if: avec deux-points, $_GET['id'] avec (int), prepare et execute, fetch à la place de fetchObject, test de l'équipement introuvable |
 | 14:05 | 5 | inc/header.php et inc/footer.php créés, les 4 pages (index, liste, formulaire, detail) les utilisent avec require ; titre, description et lien actif donnés par les variables $titre, $description et $page | Mes fichiers header.php et footer.php étaient comportaient des erreurs, les pages gardaient leur propre en-tête | correction de contenu des deux fichiers et modification des pages ; header inclus après le traitement du POST dans formulaire.php pour que la redirection marche encore |
-| | 6 | | | |
+| 14:20 | 6 | Expérience A : champ de recherche en GET dans liste.php, requête par concaténation, essais d'injection, puis correction avec une requête préparée. Expérience B : e() retiré dans detail.php, prêt enregistré avec un script dans le nom, puis e() remis | Comprendre pourquoi ' OR '1'='1 renvoie tout | Requête affichée pour voir où se ferment les apostrophes ; test complémentaire avec zzz' OR 1=1 -- |
 | | 7 | | | |
 
 ### Questions posées par le TP
@@ -71,7 +71,9 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 
 **Partie 6 : une requête préparée suffit-elle à elle seule à protéger l'application ? L'échappement HTML et la requête préparée sont-ils interchangeables ?**
 
-> Réponse :
+> Réponse : Non. La requête préparée protège seulement la base de données : la valeur saisie reste du texte et ne peut pas changer la requête SQL. Mais elle ne protège pas l'affichage : dans l'expérience B, le prêt avec le script a été enregistré par une requête préparée, et le script s'exécutait quand même dès que j'ai retiré e().
+>
+> Les deux ne sont pas interchangeables. La requête préparée sert quand une valeur va dans du SQL, l'échappement HTML sert quand une valeur est affichée dans la page. Il faut les deux.
 
 ---
 
@@ -92,19 +94,22 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 
 ### Expérience A : injection SQL
 
-- **Requête avec concaténation** (copiez la ligne de code) :
-- **Recherche normale** (valeur saisie et résultat) :
+- **Requête avec concaténation** (copiez la ligne de code) : `$sql = "SELECT * FROM equipements WHERE designation LIKE '%" . $q . "%' ORDER BY reference";`
+- **Recherche normale** (valeur saisie et résultat) : `Raspberry`, un seul résultat (RP-003)
 - **Recherche `' OR '1'='1`** : requête obtenue, résultat affiché, explication :
-- **Correction appliquée** (copiez la ligne de code) :
-- **Résultat après correction** :
+  - Requête obtenue : `SELECT * FROM equipements WHERE designation LIKE '%' OR '1'='1%' ORDER BY reference`
+  - Résultat : les 4 équipements
+  - Explication : l'apostrophe saisie ferme le texte du LIKE, donc la suite est lue comme du code SQL et plus comme du texte. Ici, les 4 résultats viennent surtout de `LIKE '%'` qui accepte tout (`'1'='1%'` est faux à cause du % ajouté). Avec `zzz' OR 1=1 --`, on obtient aussi les 4 équipements, et sans le tri : OR 1=1 est toujours vrai et `--` met la fin de la requête en commentaire. Avec une seule apostrophe `'`, la page plante (erreur 500, `unrecognized token`).
+- **Correction appliquée** (copiez la ligne de code) : `$requete = $pdo->prepare('SELECT * FROM equipements WHERE designation LIKE :q ORDER BY reference');` puis `$requete->execute(['q' => '%' . $q . '%']);`
+- **Résultat après correction** : `Raspberry` donne toujours RP-003 ; `' OR '1'='1`, `zzz' OR 1=1 --` et `'` donnent « Aucun équipement », sans erreur. La valeur reste du texte cherché dans la désignation.
 
 ### Expérience B : faille XSS
 
-- **Ligne de code sans échappement** :
-- **Valeur enregistrée** :
-- **Comportement observé dans la page** :
-- **Explication** :
-- **Correction appliquée et résultat** :
+- **Ligne de code sans échappement** : `<?= $pret['emprunteur'] ?>` dans detail.php
+- **Valeur enregistrée** : `<script>alert('XSS')</script>` comme nom d'emprunteur
+- **Comportement observé dans la page** : le code de la page contient `<script>alert('XSS')</script>` tel quel, et une fenêtre d'alerte « XSS » s'ouvre à chaque ouverture de la fiche de l'équipement
+- **Explication** : le nom est envoyé dans la page sans transformation, donc le navigateur le lit comme une vraie balise script et exécute le JavaScript. Tous ceux qui ouvrent la fiche l'exécutent. La base contient bien le texte, la requête préparée n'a rien empêché.
+- **Correction appliquée et résultat** : `<?= e($pret['emprunteur']) ?>`. La page contient `&lt;script&gt;alert(&#039;XSS&#039;)&lt;/script&gt;`, le texte s'affiche à l'écran et plus rien ne s'exécute.
 
 ---
 
@@ -192,6 +197,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Vérification effectuée** : php -l sur toutes les pages, titre et lien actif vérifiés sur chaque page, 404 de detail.php et redirection du formulaire toujours bons, validation HTML sans erreur
 - **Apprentissage** : un fichier inclus voit les variables de la page qui l'inclut, et il faut faire la redirection avant d'inclure le header car rien ne doit être affiché avant header('Location').
 
+### Échange n° 9
+
+- **Partie / niveau** : Partie 6 / niveau 2
+- **Essai seul avant le prompt** : champ de recherche et requête par concaténation écrits seule dans liste.php
+- **Prompt envoyé** : « Je passe à la partie 6, est-ce correct ce que j'ai fait ? »
+- **Réponse retenue** : démarche des deux expériences, correction avec une requête préparée, champ de recherche placé au-dessus du tableau, expérience B avec e() retiré puis remis
+- **Réponse rejetée ou modifiée** : aucune
+- **Vérification effectuée** : recherches Raspberry, ' OR '1'='1, zzz' OR 1=1 -- et ' avant et après correction ; code HTML de la fiche avec et sans e() ; base recréée avec php init.php
+- **Apprentissage** : la requête préparée protège le SQL et e() protège l'affichage, une seule ne suffit pas.
+
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
 ---
@@ -211,6 +226,7 @@ Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiq
 | Repéré à la relecture : la page ne recevait pas l'id | Je lisais `$_GET['identifiant']` alors que le lien envoie `?id=` | `$_GET['id']` | Le nom dans $_GET doit être le même que dans l'URL |
 | Repéré à la relecture : `fetchObject()` utilisé avec `$equipement['reference']` | `fetchObject()` renvoie un objet, pas un tableau | `fetch()` | Utiliser fetch avec FETCH_ASSOC pour écrire `$ligne['colonne']` |
 | Fichiers inc/header.php et inc/footer.php vides (0 octet) | Contenu jamais écrit ou pas enregistré | Contenu ajouté, puis require dans chaque page | Enregistrer (Ctrl + S) et vérifier la page dans le navigateur |
+| `SQLSTATE[HY000]: General error: 1 unrecognized token: "' ORDER BY reference"` (liste.php, recherche `'`) | Version volontairement vulnérable : l'apostrophe saisie casse la requête concaténée | Requête préparée avec `:q` | Ne jamais coller une valeur saisie dans le SQL |
 
 ---
 
