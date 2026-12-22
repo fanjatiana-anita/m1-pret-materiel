@@ -37,7 +37,7 @@ Une ligne par étape, remplie pendant le travail.
 | 00:24 | 3 | Ajout des liens Bootstrap, puis des classes du cahier des charges sur liste.html et formulaire.html (navbar, container, tableau, pastilles, boutons, formulaire, pied de page) | Je ne savais pas quelles classes utiliser pour chaque point | Liste des classes par point, puis application sur les deux pages et validation HTML. Pas de CSS personnalisé, Bootstrap a suffi |
 | 00:45 | 4 | Test de liste.html et formulaire.html à 360, 768 et 1280 px dans les outils de développement, 6 captures dans captures/ | À 360 px le tableau est plus large que l'écran | Le tableau est dans un table-responsive : il défile dans son cadre et la page ne déborde plus |
 | 03:40 | 5 | Page detail.html d'après la maquette : même navigation et pied de page, lien de retour, fiche de l'équipement, bouton Emprunter vers le formulaire, historique des prêts | Erreur du validateur : un ul ne peut pas être dans un span ; mise en forme de la fiche | Titre h3 + liste à la place du span ; composants Card et List group de Bootstrap |
-| | 6 | | | |
+| 04:08 | 6 | Défi D : audit Lighthouse de liste, formulaire et détail, puis correction de deux problèmes | Lighthouse refusait la page ouverte en file:// ; accessibilité déjà à 100, donc rien à corriger dans cette catégorie | Serveur local avec python3 -m http.server ; correction de deux problèmes signalés ailleurs : meta description manquante et index.html vide |
 
 ### Questions posées par le TP
 
@@ -130,6 +130,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Vérification effectuée** : validation HTML, liens Voir et Emprunter testés
 - **Apprentissage** : un span ne contient que du texte en ligne, pas de bloc comme ul.
 
+### Échange n° 8
+
+- **Partie / niveau** : Partie 6 / niveau 3
+- **Essai seul avant le prompt** : audits Lighthouse lancés seule sur les trois pages
+- **Prompt envoyé** : « Lighthouse dit "Can only audit pages on HTTP or HTTPS". » puis « comment corriger les pages. »
+- **Réponse retenue** : lancer un serveur local ; ajout des meta descriptions et remplissage de index.html
+- **Réponse rejetée ou modifiée** : aucune
+- **Vérification effectuée** : validation HTML des 4 pages, nouvel audit Lighthouse
+- **Apprentissage** : Lighthouse ne marche qu'avec une adresse http, et un bon score d'accessibilité vient surtout des balises sémantiques et des labels.
+
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
 ---
@@ -143,15 +153,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 | 4e ligne en dehors du tableau de données | Ligne ajoutée après `</tbody>` | Ligne déplacée dans le tbody | Regarder où se ferme chaque balise |
 | Un e-mail sans @ était accepté | Champ e-mail en type text | Type email | Choisir le bon type pour chaque champ |
 | Element “ul” not allowed as child of element “span” | Liste placée dans un span | Titre h3 puis ul, sans span | Réserver span au texte dans une ligne |
+| Lighthouse : « Can only audit pages on HTTP or HTTPS » | Page ouverte directement depuis le disque (file://) | Serveur local : python3 -m http.server 8000 | Tester les pages avec un serveur local |
 
 ---
 
 ## 5. Défi de niveau 3 (si réalisé)
 
-- **Défi choisi** (A, B, C ou D) :
-- **Démarche suivie** :
-- **Résultat** (captures dans `journal/seance-01/captures/`) :
-- **Limites constatées** :
+- **Défi choisi** (A, B, C ou D) : D, accessibilité (audit Lighthouse)
+- **Démarche suivie** : audit Lighthouse sur les trois pages servies en local. Avant : Performance 98-99, Accessibility 100, Best Practices 100, SEO 90 sur les trois pages. Problème 1 : « Document does not have a meta description », corrigé par une meta description dans chaque page. Problème 2 : la navigation menait vers index.html qui était vide, page remplie avec le même squelette que les autres. Après : SEO ___ (à compléter après le nouvel audit)
+- **Résultat** (captures dans `journal/seance-01/captures/`) : lighthouse-avant.png, lighthouse-apres.png
+- **Limites constatées** : les alertes de performance (render-blocking requests, unused CSS) viennent de Bootstrap chargé en entier depuis le CDN. On ne peut pas les corriger sans changer la façon de charger Bootstrap.
 
 Pour le défi C (Tailwind), complétez la comparaison :
 
@@ -164,7 +175,7 @@ Pour le défi C (Tailwind), complétez la comparaison :
 
 ---
 
-## 6. Auto-évaluation finale (sans IA, de mémoire)
+## 6. Auto-évaluation finale (, de mémoire)
 
 **1. Quatre balises sémantiques de structure et leur rôle**
 
