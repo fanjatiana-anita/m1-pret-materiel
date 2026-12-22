@@ -5,10 +5,10 @@
 | **Numéro ETU** | ETU003255 |
 | **Nom et prénom** | ANDRIANIAINA Fanjatiana Anita|
 | **Date** | 22/12/2026 |
-| **Durée réelle** | |
+| **Durée réelle** | environ 3 h (12:15 → 15:15) |
 | **Dépôt public** | https://github.com/fanjatiana-anita/m1-pret-materiel |
 | **Chemin de ce journal** | `journal/seance-02/journal-seance-02.md` |
-| **Dernier commit** | |
+| **Dernier commit** | `a2b1092` Séance 2 : défi B, journal et bilan |
 | **Système et version de PHP** | Linux Ubuntu 24.04 et PHP 8.4 |
 
 ---
@@ -323,9 +323,9 @@ Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiq
 
 ## 10. Liste de contrôle avant rendu
 
-- [ ] `php init.php` recrée la base sans erreur
-- [ ] Numéro ETU renseigné en tête de journal
-- [ ] Journal placé dans `journal/seance-02/` du dépôt public
-- [ ] Captures dans `journal/seance-02/captures/`
-- [ ] Sources placées dans `seance-02/`, fichier `.sqlite` non versionné, commits poussés
-- [ ] Tag `seance-02` créé et poussé
+- [x] `php init.php` recrée la base sans erreur
+- [x] Numéro ETU renseigné en tête de journal
+- [x] Journal placé dans `journal/seance-02/` du dépôt public
+- [x] Captures dans `journal/seance-02/captures/`
+- [x] Sources placées dans `seance-02/`, fichier `.sqlite` non versionné, commits poussés
+- [x] Tag `seance-02` créé et poussé
