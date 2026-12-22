@@ -35,7 +35,7 @@ Une ligne par étape, remplie pendant le travail.
 | 22:30 | 1 | Remplissage des trous de liste.html, ajout de 3 équipements, validation HTML | Validateur W3C en panne (503), balises sémantiques inconnues, 4e ligne en dehors du tbody | Validation en local avec vnu-jar, utilisation de header, nav et main, ligne remise dans le tbody |
 | 00:05 | 2 | Formulaire de prêt dans formulaire.html avec le même en-tête et pied de page, trous complétés, validation HTML | E-mail mis en type text, donc pas vérifié ; liste des équipements incomplète | Passage en type email, ajout des 4 équipements dans le select |
 | 00:24 | 3 | Ajout des liens Bootstrap, puis des classes du cahier des charges sur liste.html et formulaire.html (navbar, container, tableau, pastilles, boutons, formulaire, pied de page) | Je ne savais pas quelles classes utiliser pour chaque point | Liste des classes par point, puis application sur les deux pages et validation HTML. Pas de CSS personnalisé, Bootstrap a suffi |
-| | 4 | | | |
+| 00:45 | 4 | Test de liste.html et formulaire.html à 360, 768 et 1280 px dans les outils de développement, 6 captures dans captures/ | À 360 px le tableau est plus large que l'écran | Le tableau est dans un table-responsive : il défile dans son cadre et la page ne déborde plus |
 | | 5 | | | |
 | | 6 | | | |
 
@@ -52,7 +52,7 @@ Une ligne par étape, remplie pendant le travail.
 
 **Partie 4 : à quelle largeur la navigation se replie-t-elle ? Quelle classe commande ce seuil ?**
 
-> Réponse :
+> Réponse : Le menu se replie en dessous de 768 px. À 768 px les liens s'affichent, en dessous il y a le bouton menu. C'est la classe navbar-expand-md qui décide de ce seuil (md = 768 px).
 
 ---
 
@@ -109,6 +109,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Réponse rejetée ou modifiée** : aucune
 - **Vérification effectuée** : validation HTML, test dans le navigateur
 - **Apprentissage** : navbar-expand-md replie le menu sous 768 px, et col-md-6 met deux champs côte à côte à partir de cette largeur.
+
+### Échange n° 6
+
+- **Partie / niveau** : Partie 4 / niveau 2
+- **Essai seul avant le prompt** : captures faites seule aux 3 largeurs
+- **Prompt envoyé** : « Comment corriger le débordement du tableau sur mobile ? »
+- **Réponse retenue** : le table-responsive déjà en place suffit, le tableau défile dans son cadre sans faire déborder la page
+- **Réponse rejetée ou modifiée** : aucune
+- **Vérification effectuée** : test à 360 px dans les outils de développement
+- **Apprentissage** : table-responsive ajoute un défilement horizontal au tableau seulement.
 
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
