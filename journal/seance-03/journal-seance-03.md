@@ -41,7 +41,7 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 | 09:35 | 2 | Motifs de src/routes.php (\d+), trous de src/router.php (preg_match, intval, 405, 404), fonction erreur() dans helpers.php, actions provisoires dans actions.php, public/index.php qui charge src/ et appelle repartir() ; 11 adresses testées | Je ne connaissais pas la syntaxe des expressions régulières et des fonctions à mettre ; erreur de syntaxe dans helpers.php (erreur() sans corps) | Explication de chaque trou, puis trous remplis seule ; corps de erreur(), actions manquantes et require de index.php ajoutés |
 | 09:55 | 3 | Migration des pages de la séance 2 : helpers.php (classe_etat, url, vue, rediriger, erreur avec gabarit), actions.php avec les 6 vraies actions, gabarits sans accès à la base, layout.php commun, bouton « Enregistrer le retour » en POST, constante ETATS dans config.php ; suppression de inc/ et retour.php, CSS déplacé dans public/css | J'avais écrit des fonctions avec des erreurs dans helpers.php (dont rediger au lieu de rediriger), les actions étaient encore provisoires et les gabarits étaient les anciennes pages complètes | Migration faite  puis testée route par route : 200, 404 et 405 comme prévu, prêt et retour qui changent l'état, validation HTML sans erreur |
 | 10:42 | 4 | Tests des 9 requêtes du TP avec curl -i, plus POST /prets/1/retour et /prets/99/retour | Un prêt déjà rendu donnait 404, comme un prêt qui n'existe pas | action_retour sépare les deux cas : 404 si le prêt n'existe pas, 409 si déjà rendu |
-| | 5 | | | |
+| 10:50 | 5 | Expérience : base déplacée dans public/ et DB_FILE adapté, téléchargement de /pret.sqlite, puis base remise dans data/ et tests de /src/db.php, /templates/layout.php, /data/pret.sqlite | Je ne savais pas la source de certaines erreurs  | Expérience faite  en suivant les 4 étapes du TP, puis tout remis comme avant (git status vide) |
 | | 6 | | | |
 
 ### Questions posées par le TP
@@ -68,7 +68,7 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 
 **Partie 5 : quelle règle d'architecture déduisez-vous pour les fichiers de configuration, les mots de passe et les bases de données ?**
 
-> Réponse :
+> Réponse : Tout ce qui est secret ou sensible (configuration, mots de passe, base de données, code PHP de src/) reste en dehors du dossier public. Seul public/ est servi par le serveur, et il ne contient que index.php et les fichiers que le navigateur doit charger (CSS, images). Avec la base dans public/, n'importe qui pouvait la télécharger avec une simple adresse.
 
 ---
 
@@ -90,10 +90,10 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 
 ## 4. Expérience de la partie 5 : exposer la base
 
-- **Adresse testée et code obtenu pour `/pret.sqlite` avec la base dans `public/`** :
-- **Codes obtenus pour `/src/db.php`, `/templates/layout.php`, `/data/pret.sqlite` avec la base remise dans `data/`** :
-- **Explication du risque** :
-- **Règle d'architecture retenue** :
+- **Adresse testée et code obtenu pour `/pret.sqlite` avec la base dans `public/`** : `http://localhost:8000/pret.sqlite`, code 200 : le navigateur télécharge le fichier entier (20 480 octets, il commence par « SQLite format 3 »). En l'ouvrant, on lit tous les prêts avec les noms et les e-mails (Rakoto, Rasoa, Hery). L'application continuait à marcher normalement (/equipements en 200).
+- **Codes obtenus pour `/src/db.php`, `/templates/layout.php`, `/data/pret.sqlite` avec la base remise dans `data/`** : 404 pour les trois (et aussi pour /pret.sqlite et /schema.sql). Ces fichiers ne sont pas dans public/, donc le serveur passe la main à index.php, et le routeur répond « Page introuvable ».
+- **Explication du risque** : le serveur envoie tel quel tout fichier qui existe dans le dossier racine. Si la base est dedans, n'importe qui peut la télécharger sans passer par l'application : toutes les données, avec les e-mails des emprunteurs. Rien ne prévient, le site a l'air de marcher normalement.
+- **Règle d'architecture retenue** : Tout ce qui est secret ou sensible (configuration, mots de passe, base de données, code PHP de src/) reste en dehors du dossier public. Seul public/ est servi par le serveur, et il ne contient que index.php et les fichiers que le navigateur doit charger (CSS, images).
 
 ---
 
@@ -152,6 +152,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Réponse rejetée ou modifiée, avec la raison** : aucune
 - **Vérification effectuée (documentation, test, relecture du code)** : php -l, les 9 requêtes refaites après correction, plus /prets/1/retour (409) et /prets/99/retour (404), base recréée avec php init.php
 - **Apprentissage (une phrase, avec vos mots)** : 404 veut dire que la ressource n'existe pas, 409 qu'elle existe mais que son état empêche l'action demandée.
+
+### Échange n° 6
+
+- **Partie / niveau** : Partie 5 / niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : lecture des étapes, sans savoir par où commencer
+- **Prompt envoyé (résumé)** : « J'ai essayé de faire la partie 5 mais des erreurs apparaissent»
+- **Réponse retenue (résumé)** : téléchargement de /pret.sqlite (200, base lisible), puis base remise dans data/, DB_FILE rétabli et 404 pour /src/db.php, /templates/layout.php et /data/pret.sqlite
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : contenu du fichier téléchargé lu (prêts et e-mails), codes notés avec curl, git status vide à la fin (rien n'a changé dans le code)
+- **Apprentissage (une phrase, avec vos mots)** : le serveur donne tout ce qui est dans public/, donc rien de secret ne doit y être.
 
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
