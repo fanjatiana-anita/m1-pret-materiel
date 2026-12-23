@@ -40,7 +40,7 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 | 09:07 | 1 | public/index.php affiche la requête pour /, /equipements, /equipements/3?q=cam et /n-importe-quoi : l'URI, le chemin et la requête changent, la méthode (GET) reste la même et c'est toujours index.php qui répond. chemin_courant() complété dans src/helpers.php (parse_url, rtrim). src/config.php avec RACINE, DB_FILE et NOM_APPLICATION, src/db.php avec une seule connexion par requête, e() déplacée dans helpers.php, init.php mis à jour | config.php écrit sans <?php ni constantes ;    init.php chargeait encore inc/db.php | Correction : 3 constantes avec const, variable static $pdo dans connecter(), init.php charge src/config.php et src/db.php |
 | 09:35 | 2 | Motifs de src/routes.php (\d+), trous de src/router.php (preg_match, intval, 405, 404), fonction erreur() dans helpers.php, actions provisoires dans actions.php, public/index.php qui charge src/ et appelle repartir() ; 11 adresses testées | Je ne connaissais pas la syntaxe des expressions régulières et des fonctions à mettre ; erreur de syntaxe dans helpers.php (erreur() sans corps) | Explication de chaque trou, puis trous remplis seule ; corps de erreur(), actions manquantes et require de index.php ajoutés |
 | 09:55 | 3 | Migration des pages de la séance 2 : helpers.php (classe_etat, url, vue, rediriger, erreur avec gabarit), actions.php avec les 6 vraies actions, gabarits sans accès à la base, layout.php commun, bouton « Enregistrer le retour » en POST, constante ETATS dans config.php ; suppression de inc/ et retour.php, CSS déplacé dans public/css | J'avais écrit des fonctions avec des erreurs dans helpers.php (dont rediger au lieu de rediriger), les actions étaient encore provisoires et les gabarits étaient les anciennes pages complètes | Migration faite  puis testée route par route : 200, 404 et 405 comme prévu, prêt et retour qui changent l'état, validation HTML sans erreur |
-| | 4 | | | |
+| 10:42 | 4 | Tests des 9 requêtes du TP avec curl -i, plus POST /prets/1/retour et /prets/99/retour | Un prêt déjà rendu donnait 404, comme un prêt qui n'existe pas | action_retour sépare les deux cas : 404 si le prêt n'existe pas, 409 si déjà rendu |
 | | 5 | | | |
 | | 6 | | | |
 
@@ -76,15 +76,15 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 
 | Test | Résultat observé | Conforme à l'attendu ? |
 |---|---|---|
-| `GET /` | | |
-| `GET /equipements/` | | |
-| `GET /equipements/3?q=x` | | |
-| `GET /equipements/999` | | |
-| `GET /equipements/abc` | | |
-| `POST /equipements` | | |
-| `GET /prets/3/retour` | | |
-| `POST /prets/3/retour` (prêt déjà rendu) | | |
-| `GET /index.php` | | |
+| `GET /` | 200, page d'accueil (route action_accueil) | Oui, 200 attendu |
+| `GET /equipements/` | 200, liste des équipements : rtrim enlève la barre finale | Oui, 200 attendu |
+| `GET /equipements/3?q=x` | 200, fiche du Raspberry Pi 4 : parse_url ignore ?q=x | Oui, 200 attendu |
+| `GET /equipements/999` | 404, « Équipement introuvable » : la route correspond, mais l'équipement n'existe pas (action_detail) | Oui, 404 attendu |
+| `GET /equipements/abc` | 404, « Page introuvable » : \d+ refuse abc, aucune route ne correspond (routeur) | Oui, 404 attendu |
+| `POST /equipements` | 405 : le chemin existe seulement en GET | Oui, 405 attendu |
+| `GET /prets/3/retour` | 405 : le chemin existe seulement en POST | Oui, 405 attendu |
+| `POST /prets/3/retour` (prêt déjà rendu) | Le prêt 3 est en cours au départ : 1er POST 302 vers /equipements/2. 2e POST : 404 avant correction, 409 « Ce prêt a déjà été rendu » après. POST /prets/1/retour : 409. POST /prets/99/retour : 404 | Oui après correction : 409 attendu, le prêt existe mais son état empêche l'action |
+| `GET /index.php` | 404 : aucune route /index.php, le routeur ne connaît que des adresses sans .php | Oui, 404 attendu |
 
 ---
 
@@ -143,6 +143,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Vérification effectuée (documentation, test, relecture du code)** : php -l sur tous les fichiers ; recherche de connecter(), $_GET, $_POST et .php dans templates/ (aucun résultat) ; toutes les routes testées (liste, recherche, fiche, 404, formulaire, erreurs, prêt valide, retour, retour déjà fait, GET sur le retour) ; validation HTML sans erreur
 - **Apprentissage (une phrase, avec vos mots)** : vue() exécute le gabarit dans un tampon avec ob_start, récupère le HTML avec ob_get_clean et le place dans layout.php à la place de $contenu.
 
+### Échange n° 5
+
+- **Partie / niveau** : Partie 4 / niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : lecture du tableau de tests du TP
+- **Prompt envoyé (résumé)** : « Comment le Corriger en 409 »
+- **Réponse retenue (résumé)** : correction de action_retour  pour renvoyer 409 quand le prêt est déjà rendu
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : php -l, les 9 requêtes refaites après correction, plus /prets/1/retour (409) et /prets/99/retour (404), base recréée avec php init.php
+- **Apprentissage (une phrase, avec vos mots)** : 404 veut dire que la ressource n'existe pas, 409 qu'elle existe mais que son état empêche l'action demandée.
+
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
 ---
@@ -157,6 +167,7 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 | init.php chargeait encore `inc/db.php` | Fichier copié de la séance 2 sans mise à jour | `require` de `src/config.php` puis `src/db.php` | Chercher les anciens chemins (inc/) après un déplacement de fichiers |
 | `PHP Parse error: syntax error, unexpected end of file, expecting "{" in src/helpers.php on line 13` | La fonction erreur() avait sa première ligne mais pas de corps entre accolades | Corps ajouté : http_response_code, echo e($message), exit | Écrire les accolades { } dès qu'on commence une fonction |
 | Fonction `rediger()` dans helpers.php | Faute de frappe : le TP demande `rediriger()` | Fonction renommée `rediriger()` | Recopier les noms exacts du cahier des charges |
+| `POST /prets/3/retour` sur un prêt déjà rendu répondait 404 | La requête cherchait seulement les prêts en cours, donc un prêt rendu était traité comme inexistant | Prêt cherché sans condition, puis 404 s'il n'existe pas et 409 s'il est déjà rendu | Choisir le code HTTP selon la cause exacte de l'erreur |
 | css/style.css non chargé avec `php -S localhost:8000 -t public` | Avec -t public, seul le dossier public/ est accessible | CSS déplacé dans public/css/ et lien écrit avec url('/css/style.css') | Mettre tout ce que le navigateur doit charger dans public/ |
 
 ---
