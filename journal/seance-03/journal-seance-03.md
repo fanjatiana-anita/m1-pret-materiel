@@ -39,7 +39,7 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 |---|---|---|---|---|
 | 09:07 | 1 | public/index.php affiche la requête pour /, /equipements, /equipements/3?q=cam et /n-importe-quoi : l'URI, le chemin et la requête changent, la méthode (GET) reste la même et c'est toujours index.php qui répond. chemin_courant() complété dans src/helpers.php (parse_url, rtrim). src/config.php avec RACINE, DB_FILE et NOM_APPLICATION, src/db.php avec une seule connexion par requête, e() déplacée dans helpers.php, init.php mis à jour | config.php écrit sans <?php ni constantes ;    init.php chargeait encore inc/db.php | Correction : 3 constantes avec const, variable static $pdo dans connecter(), init.php charge src/config.php et src/db.php |
 | 09:35 | 2 | Motifs de src/routes.php (\d+), trous de src/router.php (preg_match, intval, 405, 404), fonction erreur() dans helpers.php, actions provisoires dans actions.php, public/index.php qui charge src/ et appelle repartir() ; 11 adresses testées | Je ne connaissais pas la syntaxe des expressions régulières et des fonctions à mettre ; erreur de syntaxe dans helpers.php (erreur() sans corps) | Explication de chaque trou, puis trous remplis seule ; corps de erreur(), actions manquantes et require de index.php ajoutés |
-| | 3 | | | |
+| 09:55 | 3 | Migration des pages de la séance 2 : helpers.php (classe_etat, url, vue, rediriger, erreur avec gabarit), actions.php avec les 6 vraies actions, gabarits sans accès à la base, layout.php commun, bouton « Enregistrer le retour » en POST, constante ETATS dans config.php ; suppression de inc/ et retour.php, CSS déplacé dans public/css | J'avais écrit des fonctions avec des erreurs dans helpers.php (dont rediger au lieu de rediriger), les actions étaient encore provisoires et les gabarits étaient les anciennes pages complètes | Migration faite  puis testée route par route : 200, 404 et 405 comme prévu, prêt et retour qui changent l'état, validation HTML sans erreur |
 | | 4 | | | |
 | | 5 | | | |
 | | 6 | | | |
@@ -62,7 +62,9 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 
 **Partie 3 : combien de fichiers PHP sont accessibles directement depuis le navigateur ? Que contenait chaque ancienne page que vous avez désormais écrit une seule fois ?**
 
-> Réponse :
+> Réponse : Un seul fichier PHP est accessible depuis le navigateur : public/index.php. Tous les autres (src/, templates/, init.php) sont en dehors de public/.
+>
+> Chaque ancienne page contenait le require de la base et la connexion, l'en-tête, la navigation et le pied de page, le tableau $pastille des couleurs et des adresses en .php. Maintenant c'est écrit une seule fois : config.php (constantes et états), db.php (connexion), layout.php (mise en page), classe_etat() pour la pastille et url() pour les adresses.
 
 **Partie 5 : quelle règle d'architecture déduisez-vous pour les fichiers de configuration, les mots de passe et les bases de données ?**
 
@@ -131,6 +133,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Vérification effectuée (documentation, test, relecture du code)** : php -l sur tous les fichiers, 11 requêtes testées avec curl (200, 404 et 405 comme prévu)
 - **Apprentissage (une phrase, avec vos mots)** : sans exit dans erreur(), le routeur afficherait le 405 puis aussi le 404.
 
+### Échange n° 4
+
+- **Partie / niveau** : Partie 3 / niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : fonctions vides dans helpers.php (classe_etat, url, vue, rediger), actions provisoires, gabarits encore identiques aux pages de la séance 2
+- **Prompt envoyé (résumé)** : « J'ai fait la partie 3, des corrections sont elles necesssaires ? »
+- **Réponse retenue (résumé)** : helpers (vue avec extract, ob_start et ob_get_clean ; rediriger ; erreur qui affiche le gabarit d'erreur ; lien_actif), 6 actions avec la logique de la séance 2 et l'action de retour, layout.php et gabarits d'affichage seulement, constante ETATS, suppression de inc/ et retour.php, CSS dans public/css
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : php -l sur tous les fichiers ; recherche de connecter(), $_GET, $_POST et .php dans templates/ (aucun résultat) ; toutes les routes testées (liste, recherche, fiche, 404, formulaire, erreurs, prêt valide, retour, retour déjà fait, GET sur le retour) ; validation HTML sans erreur
+- **Apprentissage (une phrase, avec vos mots)** : vue() exécute le gabarit dans un tampon avec ob_start, récupère le HTML avec ob_get_clean et le place dans layout.php à la place de $contenu.
+
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
 ---
@@ -144,6 +156,8 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 | `src/config.php` ne contenait que `__DIR__ . '/..'` | Ni `<?php` ni `const` : PHP l'aurait affiché comme du texte | `<?php` puis `const RACINE`, `const DB_FILE`, `const NOM_APPLICATION` | Commencer chaque fichier PHP par `<?php` et nommer chaque valeur avec const |
 | init.php chargeait encore `inc/db.php` | Fichier copié de la séance 2 sans mise à jour | `require` de `src/config.php` puis `src/db.php` | Chercher les anciens chemins (inc/) après un déplacement de fichiers |
 | `PHP Parse error: syntax error, unexpected end of file, expecting "{" in src/helpers.php on line 13` | La fonction erreur() avait sa première ligne mais pas de corps entre accolades | Corps ajouté : http_response_code, echo e($message), exit | Écrire les accolades { } dès qu'on commence une fonction |
+| Fonction `rediger()` dans helpers.php | Faute de frappe : le TP demande `rediriger()` | Fonction renommée `rediriger()` | Recopier les noms exacts du cahier des charges |
+| css/style.css non chargé avec `php -S localhost:8000 -t public` | Avec -t public, seul le dossier public/ est accessible | CSS déplacé dans public/css/ et lien écrit avec url('/css/style.css') | Mettre tout ce que le navigateur doit charger dans public/ |
 
 ---
 
