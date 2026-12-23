@@ -38,7 +38,7 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 |---|---|---|---|---|
 | 09:07 | 1 | public/index.php affiche la requête pour /, /equipements, /equipements/3?q=cam et /n-importe-quoi : l'URI, le chemin et la requête changent, la méthode (GET) reste la même et c'est toujours index.php qui répond. chemin_courant() complété dans src/helpers.php (parse_url, rtrim). src/config.php avec RACINE, DB_FILE et NOM_APPLICATION, src/db.php avec une seule connexion par requête, e() déplacée dans helpers.php, init.php mis à jour | config.php écrit sans <?php ni constantes ;    init.php chargeait encore inc/db.php | Correction : 3 constantes avec const, variable static $pdo dans connecter(), init.php charge src/config.php et src/db.php |
-| | 2 | | | |
+| 09:35 | 2 | Motifs de src/routes.php (\d+), trous de src/router.php (preg_match, intval, 405, 404), fonction erreur() dans helpers.php, actions provisoires dans actions.php, public/index.php qui charge src/ et appelle repartir() ; 11 adresses testées | Je ne connaissais pas la syntaxe des expressions régulières et des fonctions à mettre ; erreur de syntaxe dans helpers.php (erreur() sans corps) | Explication de chaque trou, puis trous remplis seule ; corps de erreur(), actions manquantes et require de index.php ajoutés |
 | | 3 | | | |
 | | 4 | | | |
 | | 5 | | | |
@@ -54,7 +54,11 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 
 **Partie 2 : que signifie l'opérateur `...` dans `$action(...)` ? Pourquoi distinguer 404 et 405 ? Quel est l'intérêt de convertir les paramètres en entiers à cet endroit ?**
 
-> Réponse :
+> Réponse : `...` déplie le tableau : chaque case devient un argument séparé. Avec $trouve = [3], `$action(...$trouve)` revient à écrire `action_detail(3)`.
+>
+> 404 veut dire que l'adresse n'existe pas (/equipements/abc). 405 veut dire que l'adresse existe mais pas avec cette méthode (POST sur /equipements, GET sur /prets/2/retour). On sait ainsi ce qu'il faut corriger : l'adresse ou la méthode.
+>
+> La conversion en entier est faite une seule fois dans le routeur, pour toutes les routes. Chaque action reçoit directement un int et n'a plus besoin de refaire (int) comme dans la séance 2.
 
 **Partie 3 : combien de fichiers PHP sont accessibles directement depuis le navigateur ? Que contenait chaque ancienne page que vous avez désormais écrit une seule fois ?**
 
@@ -107,6 +111,26 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 
 
+### Échange n° 2
+
+- **Partie / niveau** : Partie 2 / niveau 1
+- **Essai seul avant le prompt (durée, résultat)** : lecture du TP, mais je ne connaissais pas la syntaxe des trous
+- **Prompt envoyé (résumé)** : « Je dois remplir ces trous dans router.php, mais j'ignore la syntaxe »
+- **Réponse retenue (résumé)** : explication des expressions régulières (# délimiteurs, ^ début, $ fin, ( ) capture, \d+ un ou plusieurs chiffres), de preg_match, de array_map avec intval, des codes 404 et 405, et de la fonction erreur() qui doit finir par exit ; puis valeur de chaque trou
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : trous remplis seule dans routes.php et router.php
+- **Apprentissage (une phrase, avec vos mots)** : preg_match renvoie 1 si le chemin correspond au motif et met les parties entre parenthèses dans $trouve.
+
+### Échange n° 3
+
+- **Partie / niveau** : Partie 2 / niveau 1
+- **Essai seul avant le prompt (durée, résultat)** : trous justes ; erreur() commencée sans corps (erreur de syntaxe), 2 actions sur 6, index.php sans les require
+- **Prompt envoyé (résumé)** : « Verifier ce qui ne va pas dans router.php ? »
+- **Réponse retenue (résumé)** : corps de erreur() (http_response_code, echo e(), exit), 4 actions ajoutées, require des fichiers de src/ dans public/index.php
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : php -l sur tous les fichiers, 11 requêtes testées avec curl (200, 404 et 405 comme prévu)
+- **Apprentissage (une phrase, avec vos mots)** : sans exit dans erreur(), le routeur afficherait le 405 puis aussi le 404.
+
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
 ---
@@ -119,6 +143,7 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 |---|---|---|---|
 | `src/config.php` ne contenait que `__DIR__ . '/..'` | Ni `<?php` ni `const` : PHP l'aurait affiché comme du texte | `<?php` puis `const RACINE`, `const DB_FILE`, `const NOM_APPLICATION` | Commencer chaque fichier PHP par `<?php` et nommer chaque valeur avec const |
 | init.php chargeait encore `inc/db.php` | Fichier copié de la séance 2 sans mise à jour | `require` de `src/config.php` puis `src/db.php` | Chercher les anciens chemins (inc/) après un déplacement de fichiers |
+| `PHP Parse error: syntax error, unexpected end of file, expecting "{" in src/helpers.php on line 13` | La fonction erreur() avait sa première ligne mais pas de corps entre accolades | Corps ajouté : http_response_code, echo e($message), exit | Écrire les accolades { } dès qu'on commence une fonction |
 
 ---
 
