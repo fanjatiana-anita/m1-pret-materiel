@@ -5,10 +5,10 @@
 | **Numéro ETU** | ETU003255 |
 | **Nom et prénom** | ANDRIANIAINA Fanjatiana Anita |
 | **Date** | 23/12/2026  |
-| **Durée réelle** | |
+| **Durée réelle** | environ 2 h 30 (09:07 → 11:35) |
 | **Dépôt public** | https://github.com/fanjatiana-anita/m1-pret-materiel |
 | **Chemin de ce journal** | `journal/seance-03/journal-seance-03.md` |
-| **Dernier commit** | |
+| **Dernier commit** | `2ce7a2c` Séance 3, partie 6 : défi A, routes à paramètres nommés |
 | **Système et version de PHP** | Linux Ubuntu 24.04 et PHP 8.4 |
 
 ---
@@ -204,7 +204,7 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
      - preg_replace avec `[a-z_]+` : un seul remplacement marche pour n'importe quel nom ({id}, {equipement_id}...), sans liste à tenir à jour.
      - `^` et `$` : le chemin doit correspondre en entier, sinon /equipements/3/extra serait accepté.
      - Pas de groupes nommés `(?P<id>...)` : l'appel `$action(...)` passe les paramètres dans l'ordre, le nom n'est donc pas utilisé.
-- **Résultat** (captures dans `journal/seance-03/captures/`) : motif() produit exactement les regex écrites à la main en partie 2 (`#^/$#`, `#^/equipements/(\d+)$#`, `#^/prets/(\d+)/retour$#`...). Les tests de la partie 4 donnent les mêmes codes qu'avant : GET /equipements/3 → 200, /equipements/abc → 404, POST /equipements → 405, POST /prets/1/retour → 409, et en plus /equipements/3/extra → 404. Le comportement du site n'a pas changé, seule l'écriture des routes est plus lisible.
+- **Résultat** (captures dans `journal/seance-03/captures/`) : liste.png, detail-retour.png (bouton « Enregistrer le retour »), formulaire.png (/prets/nouveau?equipement=3), erreur-404.png (/equipements/999 dans la mise en page). motif() produit exactement les regex écrites à la main en partie 2 (`#^/$#`, `#^/equipements/(\d+)$#`, `#^/prets/(\d+)/retour$#`...). Les tests de la partie 4 donnent les mêmes codes qu'avant : GET /equipements/3 → 200, /equipements/abc → 404, POST /equipements → 405, POST /prets/1/retour → 409, et en plus /equipements/3/extra → 404. Le comportement du site n'a pas changé, seule l'écriture des routes est plus lisible.
 - **Limites constatées** : tous les paramètres sont forcément des nombres, on ne peut pas avoir un paramètre texte (par exemple une référence comme VP-001) sans ajouter une syntaxe comme `{ref:texte}`. La regex est reconstruite à chaque requête pour chaque route, ce qui ne pose pas de problème avec 6 routes. Les caractères spéciaux des adresses (comme le point) ne sont pas protégés avec preg_quote, ce qui ne gêne pas tant que les routes n'en contiennent pas.
 
 ---
@@ -213,60 +213,62 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 **1. Définissez le point d'entrée unique et indiquez le problème de la séance 2 qu'il résout**
 
-> 
+> Toutes les requêtes passent par un seul fichier, public/index.php, qui choisit l'action à lancer selon la méthode et le chemin. À la séance 2, chaque page était un fichier .php appelé directement, et chacune répétait la connexion, l'en-tête, le pied de page et les contrôles.
 
 **2. Pourquoi `public/` est-il le seul dossier exposé par le serveur ?**
 
-> 
+> Parce que le serveur envoie tout fichier qui se trouve dans son dossier racine. Si la base ou src/ étaient dedans, on pourrait les télécharger (on l'a vu en partie 5 avec pret.sqlite). Dans public/ il n'y a que index.php et le CSS.
 
 **3. Que contient `$_SERVER['REQUEST_URI']` et comment isole-t-on le chemin ?**
 
-> 
+> Il contient l'adresse demandée après le nom du site, avec les paramètres, par exemple /equipements/3?q=cam. On garde seulement le chemin avec parse_url(..., PHP_URL_PATH), puis rtrim enlève la barre de fin.
 
 **4. Quelle différence entre une erreur 404 et une erreur 405 ?**
 
-> 
+> 404 : l'adresse n'existe pas (/equipements/abc). 405 : l'adresse existe mais pas avec cette méthode (POST sur /equipements).
 
 **5. Quel est le rôle de `ob_start()` et `ob_get_clean()` dans la fonction `vue()` ?**
 
-> 
+> ob_start() garde en mémoire ce que le gabarit affiche au lieu de l'envoyer tout de suite. ob_get_clean() récupère ce HTML dans la variable $contenu, que layout.php place au milieu de la page.
 
 **6. Deux défauts de l'organisation actuelle (fonctions globales, SQL dans les actions...)**
 
-> 
+> Les actions sont des fonctions globales toutes dans un seul fichier, rien ne les regroupe.
+>
+> Les requêtes SQL sont écrites directement dans les actions, au milieu de la validation et de la redirection.
 
 ---
 
 ## 9. Bilan
 
-- **Une notion maintenant claire** :
-- **Une notion encore floue** :
-- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) :
-- **Part du travail assistée par l'IA** (estimation en %) :
+- **Une notion maintenant claire** : le chemin d'une requête : index.php → chemin_courant() → repartir() qui choisit l'action → vue() qui met le gabarit dans layout.php.
+- **Une notion encore floue** : extract() dans vue(), je comprends qu'il crée des variables à partir du tableau, mais pas encore bien les risques.
+- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) : seance-03/src/helpers.php, ligne 19 : `extract($donnees);`.
+- **Part du travail assistée par l'IA** (estimation en %) : 50 %
 - **Trois limites de mon code actuel (pour la séance 4)** :
-  1.
-  2.
-  3.
-- **Question à poser en début de séance 4** :
+  1. Les actions sont des fonctions globales dans un seul fichier actions.php, sans regroupement.
+  2. Les requêtes SQL sont au milieu de la logique des actions, et certaines se répètent (liste des équipements disponibles, recherche d'un équipement par id).
+  3. La validation du formulaire est mélangée au reste de action_enregistrer, on ne peut pas la réutiliser ailleurs.
+- **Question à poser en début de séance 4** : comment regrouper les actions et les requêtes SQL dans des classes ?
 
 ### Niveau perçu après la séance
 
 | Compétence | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| Lire une requête HTTP (méthode, chemin) | ☐ | ☐ | ☐ | ☐ |
-| Écrire une expression régulière simple | ☐ | ☐ | ☐ | ☐ |
-| Organiser du code en plusieurs fichiers | ☐ | ☐ | ☐ | ☐ |
-| Utiliser les fonctions de mise en tampon (`ob_start`) | ☐ | ☐ | ☐ | ☐ |
-| Notions de sécurité d'un serveur web | ☐ | ☐ | ☐ | ☐ |
+| Lire une requête HTTP (méthode, chemin) | ☐ | ☐ | [x] | ☐ |
+| Écrire une expression régulière simple | ☐ | ☐ | [x] | ☐ |
+| Organiser du code en plusieurs fichiers | ☐ | ☐ | [x] | ☐ |
+| Utiliser les fonctions de mise en tampon (`ob_start`) | ☐ | [x] | ☐ | ☐ |
+| Notions de sécurité d'un serveur web | ☐ | ☐ | [x] | ☐ |
 
 ---
 
 ## 10. Liste de contrôle avant rendu
 
-- [ ] `php init.php` recrée la base et `php -S localhost:8000 -t public` démarre l'application
-- [ ] Aucun fichier PHP hors de `public/index.php` n'est accessible directement
-- [ ] Numéro ETU renseigné en tête de journal
-- [ ] Journal placé dans `journal/seance-03/` du dépôt public
-- [ ] Captures dans `journal/seance-03/captures/`
-- [ ] Sources placées dans `seance-03/`, commits poussés
-- [ ] Tag `seance-03` créé et poussé
+- [x] `php init.php` recrée la base et `php -S localhost:8000 -t public` démarre l'application
+- [x] Aucun fichier PHP hors de `public/index.php` n'est accessible directement
+- [x] Numéro ETU renseigné en tête de journal
+- [x] Journal placé dans `journal/seance-03/` du dépôt public
+- [x] Captures dans `journal/seance-03/captures/`
+- [x] Sources placées dans `seance-03/`, commits poussés
+- [x] Tag `seance-03` créé et poussé
