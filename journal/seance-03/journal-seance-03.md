@@ -1,0 +1,194 @@
+# Journal de la séance 3 : point d'entrée unique et routage
+
+| | |
+|---|---|
+| **Numéro ETU** | ETU003255 |
+| **Nom et prénom** | ANDRIANIAINA Fanjatiana Anita |
+| **Date** | 23/12/2026  |
+| **Durée réelle** | |
+| **Dépôt public** | https://github.com/fanjatiana-anita/m1-pret-materiel |
+| **Chemin de ce journal** | `journal/seance-03/journal-seance-03.md` |
+| **Dernier commit** | |
+| **Système et version de PHP** | Linux Ubuntu 24.04 et PHP 8.4 |
+
+---
+
+## 1. Avant de commencer (3 min)
+
+Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (je pourrais l'enseigner).
+
+| Compétence | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Lire une requête HTTP (méthode, chemin) | ☐ | ☐ | [x] | ☐ |
+| Écrire une expression régulière simple | ☐ | [x] | ☐ | ☐ |
+| Organiser du code en plusieurs fichiers | ☐ | [x] | ☐ | ☐ |
+| Utiliser les fonctions de mise en tampon (`ob_start`) | [x] | ☐ | ☐ | ☐ |
+| Notions de sécurité d'un serveur web | ☐ | [x] | ☐ | ☐ |
+
+Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez repérés à la fin du TP précédent.
+
+1. Le tableau $pastille est copié dans liste.php et detail.php.
+2. Chaque page fait ses propres requêtes SQL au milieu du HTML, il n'y a pas d'endroit unique pour lire les équipements et les prêts.
+3. Les états « Disponible », « Prêté » et « En panne » sont écrits à la main à plusieurs endroits (schema.sql, formulaire.php, detail.php, liste.php).
+
+---
+
+## 2. Journal des étapes
+
+| Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
+|---|---|---|---|---|
+| 09:07 | 1 | public/index.php affiche la requête pour /, /equipements, /equipements/3?q=cam et /n-importe-quoi : l'URI, le chemin et la requête changent, la méthode (GET) reste la même et c'est toujours index.php qui répond. chemin_courant() complété dans src/helpers.php (parse_url, rtrim). src/config.php avec RACINE, DB_FILE et NOM_APPLICATION, src/db.php avec une seule connexion par requête, e() déplacée dans helpers.php, init.php mis à jour | config.php écrit sans <?php ni constantes ;    init.php chargeait encore inc/db.php | Correction : 3 constantes avec const, variable static $pdo dans connecter(), init.php charge src/config.php et src/db.php |
+| | 2 | | | |
+| | 3 | | | |
+| | 4 | | | |
+| | 5 | | | |
+| | 6 | | | |
+
+### Questions posées par le TP
+
+**Partie 1 : quelle différence de comportement entre `/equipements` et `/equipements/` avant et après `rtrim` ? Pourquoi `public/` est-il passé en racine du serveur plutôt que `seance-03/` ?**
+
+> Réponse : Sans rtrim, /equipements et /equipements/ sont deux chemins différents : le routeur ne reconnaîtrait que le premier. Avec rtrim, la barre de fin est enlevée et les deux donnent /equipements. Le chemin / reste /, sinon il deviendrait vide.
+>
+> Avec -t public, le navigateur ne peut ouvrir que ce qui est dans public/. Les dossiers src/ et data/ et le fichier schema.sql ne sont plus accessibles par une adresse : /data/pret.sqlite est maintenant traité par index.php au lieu de télécharger la base.
+
+**Partie 2 : que signifie l'opérateur `...` dans `$action(...)` ? Pourquoi distinguer 404 et 405 ? Quel est l'intérêt de convertir les paramètres en entiers à cet endroit ?**
+
+> Réponse :
+
+**Partie 3 : combien de fichiers PHP sont accessibles directement depuis le navigateur ? Que contenait chaque ancienne page que vous avez désormais écrit une seule fois ?**
+
+> Réponse :
+
+**Partie 5 : quelle règle d'architecture déduisez-vous pour les fichiers de configuration, les mots de passe et les bases de données ?**
+
+> Réponse :
+
+---
+
+## 3. Tests du routeur (partie 4)
+
+| Test | Résultat observé | Conforme à l'attendu ? |
+|---|---|---|
+| `GET /` | | |
+| `GET /equipements/` | | |
+| `GET /equipements/3?q=x` | | |
+| `GET /equipements/999` | | |
+| `GET /equipements/abc` | | |
+| `POST /equipements` | | |
+| `GET /prets/3/retour` | | |
+| `POST /prets/3/retour` (prêt déjà rendu) | | |
+| `GET /index.php` | | |
+
+---
+
+## 4. Expérience de la partie 5 : exposer la base
+
+- **Adresse testée et code obtenu pour `/pret.sqlite` avec la base dans `public/`** :
+- **Codes obtenus pour `/src/db.php`, `/templates/layout.php`, `/data/pret.sqlite` avec la base remise dans `data/`** :
+- **Explication du risque** :
+- **Règle d'architecture retenue** :
+
+---
+
+## 5. Journal IA
+
+Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » et passez à la section suivante.
+
+### Échange n° 1
+
+- **Partie / niveau** : Partie 1 / niveau 1
+- **Essai seul avant le prompt (durée, résultat)** : code du 1.1 mis dans public/index.php, trous de helpers.php pas encore remplis
+- **Prompt envoyé** : « Je suis sur cette partie de helpers, apprends-moi ce qui doit être rempli »
+- **Réponse retenue (résumé)** : explication des deux trous (parse_url garde seulement le chemin, rtrim enlève la barre de fin) et liste des étapes de la partie 1
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : trous remplis seule avec parse_url et rtrim
+- **Apprentissage (une phrase, avec vos mots)** : parse_url découpe une adresse et PHP_URL_PATH garde seulement le chemin, sans ce qui suit le ?.
+
+
+
+*(Dupliquez le bloc autant de fois que nécessaire.)*
+
+---
+
+## 6. Erreurs et corrections
+
+Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
+
+| Message d'erreur exact | Cause trouvée | Correction | Comment l'éviter |
+|---|---|---|---|
+| `src/config.php` ne contenait que `__DIR__ . '/..'` | Ni `<?php` ni `const` : PHP l'aurait affiché comme du texte | `<?php` puis `const RACINE`, `const DB_FILE`, `const NOM_APPLICATION` | Commencer chaque fichier PHP par `<?php` et nommer chaque valeur avec const |
+| init.php chargeait encore `inc/db.php` | Fichier copié de la séance 2 sans mise à jour | `require` de `src/config.php` puis `src/db.php` | Chercher les anciens chemins (inc/) après un déplacement de fichiers |
+
+---
+
+## 7. Défi de niveau 3 (si réalisé)
+
+- **Défi choisi** (A, B, C ou D) :
+- **Démarche suivie** :
+- **Résultat** (captures dans `journal/seance-03/captures/`) :
+- **Limites constatées** :
+
+---
+
+## 8. Auto-évaluation finale (sans IA, de mémoire)
+
+**1. Définissez le point d'entrée unique et indiquez le problème de la séance 2 qu'il résout**
+
+> 
+
+**2. Pourquoi `public/` est-il le seul dossier exposé par le serveur ?**
+
+> 
+
+**3. Que contient `$_SERVER['REQUEST_URI']` et comment isole-t-on le chemin ?**
+
+> 
+
+**4. Quelle différence entre une erreur 404 et une erreur 405 ?**
+
+> 
+
+**5. Quel est le rôle de `ob_start()` et `ob_get_clean()` dans la fonction `vue()` ?**
+
+> 
+
+**6. Deux défauts de l'organisation actuelle (fonctions globales, SQL dans les actions...)**
+
+> 
+
+---
+
+## 9. Bilan
+
+- **Une notion maintenant claire** :
+- **Une notion encore floue** :
+- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) :
+- **Part du travail assistée par l'IA** (estimation en %) :
+- **Trois limites de mon code actuel (pour la séance 4)** :
+  1.
+  2.
+  3.
+- **Question à poser en début de séance 4** :
+
+### Niveau perçu après la séance
+
+| Compétence | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Lire une requête HTTP (méthode, chemin) | ☐ | ☐ | ☐ | ☐ |
+| Écrire une expression régulière simple | ☐ | ☐ | ☐ | ☐ |
+| Organiser du code en plusieurs fichiers | ☐ | ☐ | ☐ | ☐ |
+| Utiliser les fonctions de mise en tampon (`ob_start`) | ☐ | ☐ | ☐ | ☐ |
+| Notions de sécurité d'un serveur web | ☐ | ☐ | ☐ | ☐ |
+
+---
+
+## 10. Liste de contrôle avant rendu
+
+- [ ] `php init.php` recrée la base et `php -S localhost:8000 -t public` démarre l'application
+- [ ] Aucun fichier PHP hors de `public/index.php` n'est accessible directement
+- [ ] Numéro ETU renseigné en tête de journal
+- [ ] Journal placé dans `journal/seance-03/` du dépôt public
+- [ ] Captures dans `journal/seance-03/captures/`
+- [ ] Sources placées dans `seance-03/`, commits poussés
+- [ ] Tag `seance-03` créé et poussé
