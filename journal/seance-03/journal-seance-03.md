@@ -42,7 +42,7 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 | 09:55 | 3 | Migration des pages de la séance 2 : helpers.php (classe_etat, url, vue, rediriger, erreur avec gabarit), actions.php avec les 6 vraies actions, gabarits sans accès à la base, layout.php commun, bouton « Enregistrer le retour » en POST, constante ETATS dans config.php ; suppression de inc/ et retour.php, CSS déplacé dans public/css | J'avais écrit des fonctions avec des erreurs dans helpers.php (dont rediger au lieu de rediriger), les actions étaient encore provisoires et les gabarits étaient les anciennes pages complètes | Migration faite  puis testée route par route : 200, 404 et 405 comme prévu, prêt et retour qui changent l'état, validation HTML sans erreur |
 | 10:42 | 4 | Tests des 9 requêtes du TP avec curl -i, plus POST /prets/1/retour et /prets/99/retour | Un prêt déjà rendu donnait 404, comme un prêt qui n'existe pas | action_retour sépare les deux cas : 404 si le prêt n'existe pas, 409 si déjà rendu |
 | 10:50 | 5 | Expérience : base déplacée dans public/ et DB_FILE adapté, téléchargement de /pret.sqlite, puis base remise dans data/ et tests de /src/db.php, /templates/layout.php, /data/pret.sqlite | Je ne savais pas la source de certaines erreurs  | Expérience faite  en suivant les 4 étapes du TP, puis tout remis comme avant (git status vide) |
-| | 6 | | | |
+| 11:05 | 6 | Défi A : routes écrites sous la forme /equipements/{id} dans routes.php, fonction motif() dans router.php qui construit la regex, repartir() qui utilise motif($route) ; tests de la partie 4 refaits | Je ne savais pas comment transformer {id} en expression régulière | Guidage étape par étape : preg_replace remplace chaque {nom} par (\d+), puis ajout de #^ et $# autour ; mêmes codes qu'en partie 4 |
 
 ### Questions posées par le TP
 
@@ -163,6 +163,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Vérification effectuée (documentation, test, relecture du code)** : contenu du fichier téléchargé lu (prêts et e-mails), codes notés avec curl, git status vide à la fin (rien n'a changé dans le code)
 - **Apprentissage (une phrase, avec vos mots)** : le serveur donne tout ce qui est dans public/, donc rien de secret ne doit y être.
 
+### Échange n° 7
+
+- **Partie / niveau** : Partie 6, défi A / niveau 3
+- **Essai seul avant le prompt (durée, résultat)** : lecture du défi, sans savoir comment construire la regex à partir de {id}
+- **Prompt envoyé (résumé)** : « Guide-moi étape par étape pour reussir le défi A », puis « Est-ce correct ce que j'ai fait ? »
+- **Réponse retenue (résumé)** : 4 étapes (réécrire routes.php, écrire motif() avec preg_replace, l'utiliser dans repartir(), refaire les tests de la partie 4), avec l'explication de la regex `#\{[a-z_]+\}#`
+- **Réponse rejetée ou modifiée, avec la raison** : preg_quote proposé au début mais pas utilisé, car il transforme aussi les accolades et complique le remplacement ; nos routes n'ont pas de caractère spécial
+- **Vérification effectuée (documentation, test, relecture du code)** : code écrit moi-même en suivant les étapes, test de motif() en ligne de commande, 4 requêtes curl (200, 404, 405, 409)
+- **Apprentissage (une phrase, avec vos mots)** : le routeur peut fabriquer lui-même les expressions régulières à partir d'adresses lisibles, ce qui évite de les écrire à la main pour chaque route.
+
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
 ---
@@ -184,10 +194,18 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 ## 7. Défi de niveau 3 (si réalisé)
 
-- **Défi choisi** (A, B, C ou D) :
+- **Défi choisi** (A, B, C ou D) : A, routes à paramètres nommés
 - **Démarche suivie** :
-- **Résultat** (captures dans `journal/seance-03/captures/`) :
-- **Limites constatées** :
+  1. Dans routes.php, les motifs écrits à la main (`#^/equipements/(\d+)$#`) sont remplacés par des adresses lisibles (`/equipements/{id}`, `/prets/{id}/retour`).
+  2. Dans router.php, nouvelle fonction `motif(string $route)` : `preg_replace('#\{[a-z_]+\}#', '(\d+)', $route)` remplace chaque `{nom}` par `(\d+)`, puis on ajoute `#^` au début et `$#` à la fin.
+  3. Dans repartir(), la variable de la boucle s'appelle `$route` et le test devient `preg_match(motif($route), $chemin, $trouve)`.
+  4. Choix justifiés :
+     - `(\d+)` pour tous les paramètres : dans l'application, ce sont tous des identifiants entiers, le routeur les passe déjà dans intval, et /equipements/abc doit rester en 404.
+     - preg_replace avec `[a-z_]+` : un seul remplacement marche pour n'importe quel nom ({id}, {equipement_id}...), sans liste à tenir à jour.
+     - `^` et `$` : le chemin doit correspondre en entier, sinon /equipements/3/extra serait accepté.
+     - Pas de groupes nommés `(?P<id>...)` : l'appel `$action(...)` passe les paramètres dans l'ordre, le nom n'est donc pas utilisé.
+- **Résultat** (captures dans `journal/seance-03/captures/`) : motif() produit exactement les regex écrites à la main en partie 2 (`#^/$#`, `#^/equipements/(\d+)$#`, `#^/prets/(\d+)/retour$#`...). Les tests de la partie 4 donnent les mêmes codes qu'avant : GET /equipements/3 → 200, /equipements/abc → 404, POST /equipements → 405, POST /prets/1/retour → 409, et en plus /equipements/3/extra → 404. Le comportement du site n'a pas changé, seule l'écriture des routes est plus lisible.
+- **Limites constatées** : tous les paramètres sont forcément des nombres, on ne peut pas avoir un paramètre texte (par exemple une référence comme VP-001) sans ajouter une syntaxe comme `{ref:texte}`. La regex est reconstruite à chaque requête pour chaque route, ce qui ne pose pas de problème avec 6 routes. Les caractères spéciaux des adresses (comme le point) ne sont pas protégés avec preg_quote, ce qui ne gêne pas tant que les routes n'en contiennent pas.
 
 ---
 
