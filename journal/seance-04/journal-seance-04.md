@@ -5,10 +5,10 @@
 | **Numéro ETU** | ETU003255 |
 | **Nom et prénom** | ANDRIANIAINA Fanjatiana Anita |
 | **Date** | 28/12/2026 |
-| **Durée réelle** | |
+| **Durée réelle** | environ 3 h 20 (08:25 → 11:45) |
 | **Dépôt public** | https://github.com/fanjatiana-anita/m1-pret-materiel |
 | **Chemin de ce journal** | `journal/seance-04/journal-seance-04.md` |
-| **Dernier commit** | |
+| **Dernier commit** | `bbff25f` Séance 4, partie 6 : défi B, prêts en retard |
 | **Système et version de PHP** | Linux Ubuntu 24.04 et PHP 8.4 |
 
 ---
@@ -193,60 +193,60 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 **1. Rôle du modèle, de la vue et du contrôleur, en une phrase chacun**
 
-> 
+> Le modèle lit et écrit les données et applique les règles, comme Pret::valider(). La vue affiche le HTML avec les données reçues. Le contrôleur lit la requête, appelle le modèle et choisit la vue.
 
 **2. Deux règles de dépendance entre modèle, vue et contrôleur**
 
-> 
+> Le contrôleur et la vue ne font pas de SQL, seul le modèle parle à la base. Le modèle ne produit pas de HTML et ne lit pas $_GET ni $_POST.
 
 **3. Rôle du chargeur automatique et association d'une classe à un fichier**
 
-> 
+> Le chargeur charge une classe au moment où on l'utilise, sans require. Il enlève le préfixe App\, remplace les \ par des / et ajoute .php : App\Models\Pret devient app/Models/Pret.php.
 
 **4. Pourquoi tester un modèle sans passer par le navigateur ?**
 
-> 
+> C'est plus rapide et ça se relance en une commande après chaque changement. On vérifie les règles directement, sur une base temporaire, sans toucher aux vraies données.
 
 **5. Différence entre une méthode `static` et une méthode d'instance, avec un exemple de chaque dans l'application**
 
-> 
+> Une méthode static s'appelle sur la classe, sans objet : Equipement::trouver(3) ou Database::connexion(). Une méthode d'instance a besoin d'un objet créé avec new et utilise $this : $this->requete->get('q') dans les contrôleurs, ou $routeur->repartir().
 
 **6. Deux limites de ce MVC fait maison**
 
-> 
+> Tout le code du cadre (routeur, chargeur, requête) est à écrire et à maintenir nous-mêmes. Il manque des choses comme la protection CSRF, les sessions, les messages flash ou un vrai outil de test.
 
 ---
 
 ## 9. Bilan
 
-- **Une notion maintenant claire** :
-- **Une notion encore floue** :
-- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) :
-- **Part du travail assistée par l'IA** (estimation en %) :
+- **Une notion maintenant claire** : qui fait quoi dans le MVC. Une nouvelle règle va dans le modèle, une nouvelle page demande un morceau dans chaque couche.
+- **Une notion encore floue** : l'appel dynamique dans le routeur, avec un nom de classe et de méthode pris dans des variables.
+- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) : seance-04/app/Core/Router.php, ligne 33 : `$controleur->$methode(...array_map('intval', $trouve));`.
+- **Part du travail assistée par l'IA** (estimation en %) : 30 %
 - **Trois éléments de code écrits à la main qu'une bibliothèque pourrait fournir (pour la séance 5)** :
-  1.
-  2.
-  3.
-- **Question à poser en début de séance 5** :
+  1. Le chargeur automatique app/autoload.php (Composer le fait avec PSR-4).
+  2. Le routeur App\Core\Router, avec ses expressions régulières.
+  3. Le script tests/modeles.php et sa fonction verifier() (PHPUnit).
+- **Question à poser en début de séance 5** : comment Composer remplace notre chargeur automatique, et faut-il changer les espaces de noms ?
 
 ### Niveau perçu après la séance
 
 | Compétence | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| Écrire une classe PHP (méthodes, propriétés, `static`) | ☐ | ☐ | ☐ | ☐ |
-| Utiliser les espaces de noms et le chargement automatique | ☐ | ☐ | ☐ | ☐ |
-| Séparer modèle, vue et contrôleur | ☐ | ☐ | ☐ | ☐ |
-| Écrire un test automatisé simple | ☐ | ☐ | ☐ | ☐ |
-| Expliquer une règle de dépendance entre couches | ☐ | ☐ | ☐ | ☐ |
+| Écrire une classe PHP (méthodes, propriétés, `static`) | ☐ | ☐ | [x] | ☐ |
+| Utiliser les espaces de noms et le chargement automatique | ☐ | ☐ | [x] | ☐ |
+| Séparer modèle, vue et contrôleur | ☐ | ☐ | [x] | ☐ |
+| Écrire un test automatisé simple | ☐ | ☐ | [x] | ☐ |
+| Expliquer une règle de dépendance entre couches | ☐ | ☐ | [x] | ☐ |
 
 ---
 
 ## 10. Liste de contrôle avant rendu
 
-- [ ] `php init.php`, `php tests/modeles.php` et `php -S localhost:8000 -t public` fonctionnent
-- [ ] Aucune requête SQL dans les contrôleurs et les vues, aucun HTML dans les modèles
-- [ ] Numéro ETU renseigné en tête de journal
-- [ ] Journal placé dans `journal/seance-04/` du dépôt public
-- [ ] Captures dans `journal/seance-04/captures/`
-- [ ] Sources placées dans `seance-04/`, commits poussés
-- [ ] Tag `seance-04` créé et poussé
+- [x] `php init.php`, `php tests/modeles.php` et `php -S localhost:8000 -t public` fonctionnent
+- [x] Aucune requête SQL dans les contrôleurs et les vues, aucun HTML dans les modèles
+- [x] Numéro ETU renseigné en tête de journal
+- [x] Journal placé dans `journal/seance-04/` du dépôt public
+- [x] Captures dans `journal/seance-04/captures/`
+- [x] Sources placées dans `seance-04/`, commits poussés
+- [x] Tag `seance-04` créé et poussé
