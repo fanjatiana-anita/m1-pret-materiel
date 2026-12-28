@@ -1,0 +1,194 @@
+# Journal de la séance 4 : MVC fait maison
+
+| | |
+|---|---|
+| **Numéro ETU** | ETU003255 |
+| **Nom et prénom** | ANDRIANIAINA Fanjatiana Anita |
+| **Date** | 28/12/2026 |
+| **Durée réelle** | |
+| **Dépôt public** | https://github.com/fanjatiana-anita/m1-pret-materiel |
+| **Chemin de ce journal** | `journal/seance-04/journal-seance-04.md` |
+| **Dernier commit** | |
+| **Système et version de PHP** | Linux Ubuntu 24.04 et PHP 8.4 |
+
+---
+
+## 1. Avant de commencer (3 min)
+
+Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (je pourrais l'enseigner).
+
+| Compétence | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Écrire une classe PHP (méthodes, propriétés, `static`) | ☐ | ☐ | [x] | ☐ |
+| Utiliser les espaces de noms et le chargement automatique | ☐ | [x] | ☐ | ☐ |
+| Séparer modèle, vue et contrôleur | ☐ | ☐ | [x] | ☐ |
+| Écrire un test automatisé simple | ☐ | [x] | ☐ | ☐ |
+| Expliquer une règle de dépendance entre couches | ☐ | [x] | ☐ | ☐ |
+
+Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit traiter.
+
+1. Les actions sont des fonctions globales dans un seul fichier : traitée par les contrôleurs (des classes qui regroupent les actions).
+2. Les requêtes SQL sont au milieu des actions et se répètent : traitée par les modèles Equipement et Pret.
+3. La validation est mélangée au reste de l'action : traitée en partie 3, avec la validation regroupée dans le modèle.
+
+---
+
+## 2. Journal des étapes
+
+| Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
+|-:-|---|---|---|---|
+| 08:25 | 1 | Trous de app/Core/Database.php (connexion, $pdo) et de app/Models/Equipement.php (Models, static, fetch) ; méthodes tous, disponibles, estDisponible et decompte ; init.php mis à jour | trouver() renvoyait fetchAll() au lieu de fetch() ; init.php chargeait encore src/config.php de la séance 3 | fetch() pour une seule ligne, init.php qui utilise config/config.php et Database::connexion() ; toutes les méthodes testées |
+| | 2 | | | |
+| | 3 | | | |
+| | 4 | | | |
+| | 5 | | | |
+| | 6 | | | |
+
+### Questions posées par le TP
+
+**Partie 1 : que signifie `static` devant une méthode ? Pourquoi la connexion est-elle conservée dans une propriété statique ? Quelle différence entre `self::` et `$this->` ?**
+
+> Réponse : static devant une méthode veut dire qu'on l'appelle sur la classe, sans créer d'objet avec new : Equipement::trouver(3).
+>
+> La connexion est gardée dans une propriété statique parce qu'elle appartient à la classe et pas à un objet : tous les appels à Database::connexion() partagent la même, elle n'est créée qu'une fois par requête (comme le static $pdo de la séance 3).
+>
+> self:: désigne la classe elle-même, pour les propriétés et méthodes statiques. $this-> désigne l'objet en cours, il n'existe que dans une méthode non statique.
+
+**Partie 2 : quand PHP appelle-t-il la fonction du chargeur ? Que se passe-t-il si le nom du fichier ne correspond pas au nom de la classe ?**
+
+> Réponse :
+
+**Partie 3 : pourquoi la méthode `erreur()` du contrôleur de base est-elle publique ? Que gagne-t-on à regrouper la validation dans le modèle ?**
+
+> Réponse :
+
+**Partie 4 : quelles parties de l'application restent impossibles à tester ainsi, et pourquoi ?**
+
+> Réponse :
+
+**Partie 5 : combien de fichiers la règle des 14 jours a-t-elle demandé de modifier, et lesquels ? Comment se compare l'effort avec celui de la séance 2 ?**
+
+> Réponse :
+
+---
+
+## 3. Résultats de `php tests/modeles.php` et audit des dépendances (partie 5)
+
+| Test | Résultat observé | Conforme à l'attendu ? |
+|---|---|---|
+| Nombre de vérifications écrites et nombre réussies | | |
+| `grep -rn "Database" app/Controllers app/Views` | | |
+| `grep -rnE "echo|<html|<div" app/Models` | | |
+| `grep -rnE "\$_GET|\$_POST" app/Models app/Views` | | |
+| Routes de la séance 3 conservées (codes 200, 404, 405, 302) | | |
+
+---
+
+## 4. Expérience A de la partie 5 : modifier une règle de gestion
+
+- **Règle ajoutée (durée maximale de 14 jours) et fichiers modifiés** :
+- **Même modification dans la séance 2 : fichiers concernés** :
+- **Conclusion sur la séparation des responsabilités** :
+
+---
+
+## 5. Journal IA
+
+Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » et passez à la section suivante.
+
+### Échange n° 1
+
+- **Partie / niveau** : Partie 1 / niveau 1
+- **Essai seul avant le prompt (durée, résultat)** : trous de Database.php remplis justes (connexion, $pdo) ; dans Equipement.php, namespace et static justes mais fetchAll() au lieu de fetch() ;
+- **Prompt envoyé** : « J'ai fait les méthodes, vérifiez si tout est correct »
+- **Réponse retenue (résumé)** : trouver() doit renvoyer une seule ligne ou false, donc fetch() et pas fetchAll() ; explication de ce que doit faire chaque méthode du 1.3 (SQL et valeur renvoyée), avec PDO::FETCH_KEY_PAIR pour decompte()
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : relecture de mon code avec les explications
+- **Apprentissage (une phrase, avec vos mots)** : fetch() lit une seule ligne et renvoie false s'il n'y en a pas, fetchAll() renvoie toujours une liste, même vide.
+
+
+*(Dupliquez le bloc autant de fois que nécessaire.)*
+
+---
+
+## 6. Erreurs et corrections
+
+Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
+
+| Message d'erreur exact | Cause trouvée | Correction | Comment l'éviter |
+|---|---|---|---|
+| `PHP Fatal error: Uncaught Error: Failed opening required '.../seance-04/src/config.php'` (init.php, ligne 2) | init.php copié de la séance 3, alors que la configuration est maintenant dans config/config.php | require de config/config.php et app/Core/Database.php, Database::connexion() à la place de connecter() | Après un déplacement de fichiers, relancer php init.php tout de suite |
+| trouver(999) aurait renvoyé `[]` au lieu de `false` (repéré à la relecture) | fetchAll() renvoie toujours une liste | fetch() | fetch() pour une ligne, fetchAll() pour une liste |
+
+---
+
+## 7. Défi de niveau 3 (si réalisé)
+
+- **Défi choisi** (A, B, C ou D) :
+- **Démarche suivie** :
+- **Résultat** (captures dans `journal/seance-04/captures/`) :
+- **Limites constatées** :
+
+---
+
+## 8. Auto-évaluation finale (sans IA, de mémoire)
+
+**1. Rôle du modèle, de la vue et du contrôleur, en une phrase chacun**
+
+> 
+
+**2. Deux règles de dépendance entre modèle, vue et contrôleur**
+
+> 
+
+**3. Rôle du chargeur automatique et association d'une classe à un fichier**
+
+> 
+
+**4. Pourquoi tester un modèle sans passer par le navigateur ?**
+
+> 
+
+**5. Différence entre une méthode `static` et une méthode d'instance, avec un exemple de chaque dans l'application**
+
+> 
+
+**6. Deux limites de ce MVC fait maison**
+
+> 
+
+---
+
+## 9. Bilan
+
+- **Une notion maintenant claire** :
+- **Une notion encore floue** :
+- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) :
+- **Part du travail assistée par l'IA** (estimation en %) :
+- **Trois éléments de code écrits à la main qu'une bibliothèque pourrait fournir (pour la séance 5)** :
+  1.
+  2.
+  3.
+- **Question à poser en début de séance 5** :
+
+### Niveau perçu après la séance
+
+| Compétence | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Écrire une classe PHP (méthodes, propriétés, `static`) | ☐ | ☐ | ☐ | ☐ |
+| Utiliser les espaces de noms et le chargement automatique | ☐ | ☐ | ☐ | ☐ |
+| Séparer modèle, vue et contrôleur | ☐ | ☐ | ☐ | ☐ |
+| Écrire un test automatisé simple | ☐ | ☐ | ☐ | ☐ |
+| Expliquer une règle de dépendance entre couches | ☐ | ☐ | ☐ | ☐ |
+
+---
+
+## 10. Liste de contrôle avant rendu
+
+- [ ] `php init.php`, `php tests/modeles.php` et `php -S localhost:8000 -t public` fonctionnent
+- [ ] Aucune requête SQL dans les contrôleurs et les vues, aucun HTML dans les modèles
+- [ ] Numéro ETU renseigné en tête de journal
+- [ ] Journal placé dans `journal/seance-04/` du dépôt public
+- [ ] Captures dans `journal/seance-04/captures/`
+- [ ] Sources placées dans `seance-04/`, commits poussés
+- [ ] Tag `seance-04` créé et poussé
