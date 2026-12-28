@@ -36,9 +36,9 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 ## 2. Journal des étapes
 
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
-|-:-|---|---|---|---|
+|---|---|---|---|---|
 | 08:25 | 1 | Trous de app/Core/Database.php (connexion, $pdo) et de app/Models/Equipement.php (Models, static, fetch) ; méthodes tous, disponibles, estDisponible et decompte ; init.php mis à jour | trouver() renvoyait fetchAll() au lieu de fetch() ; init.php chargeait encore src/config.php de la séance 3 | fetch() pour une seule ligne, init.php qui utilise config/config.php et Database::connexion() ; toutes les méthodes testées |
-| | 2 | | | |
+| 09:21 | 2 | app/autoload.php complété (préfixe App\\, remplacement de \\ par /), public/index.php complété (new Request()), essai.php qui affiche Equipement::tous() sans require de classe, puis supprimé | autoload.php s'est mal formé | test du fichier mal nommé |
 | | 3 | | | |
 | | 4 | | | |
 | | 5 | | | |
@@ -56,7 +56,9 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 
 **Partie 2 : quand PHP appelle-t-il la fonction du chargeur ? Que se passe-t-il si le nom du fichier ne correspond pas au nom de la classe ?**
 
-> Réponse :
+> Réponse : PHP appelle la fonction du chargeur quand le code utilise une classe qui n'est pas encore chargée, par exemple au premier Equipement::tous(), puis pour Database à l'intérieur. Une fois la classe chargée, il ne l'appelle plus pour elle.
+>
+> Si le nom du fichier ne correspond pas au nom de la classe, is_file() ne trouve rien, aucun fichier n'est chargé, et PHP s'arrête avec « Class "App\Models\Equipement" not found ». Je l'ai vu en renommant Equipement.php en equipement.php : sous Linux, les majuscules comptent.
 
 **Partie 3 : pourquoi la méthode `erreur()` du contrôleur de base est-elle publique ? Que gagne-t-on à regrouper la validation dans le modèle ?**
 
@@ -107,6 +109,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Apprentissage (une phrase, avec vos mots)** : fetch() lit une seule ligne et renvoie false s'il n'y en a pas, fetchAll() renvoie toujours une liste, même vide.
 
 
+### Échange n° 2
+
+- **Partie / niveau** : Partie 2 / niveau 1
+- **Essai seul avant le prompt (durée, résultat)** : essais sur autoload.php et index.php, mais les trous étaient toujours vides dans les fichiers enregistrés et essai.php n'existait pas
+- **Prompt envoyé (résumé)** : « Je passe à la partie 2, est-ce correct ? », puis « Guidez-moi étape par étape ce qui ne vas pas dans autoload.php »
+- **Réponse retenue (résumé)** : autoload.php  recorriger
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : php -l sur les deux fichiers ; php init.php puis php essai.php : les 4 équipements s'affichent sans aucun require de classe ; Equipement.php renommé en equipement.php : « Class "App\Models\Equipement" not found », puis remis ; essai.php supprimé
+- **Apprentissage (une phrase, avec vos mots)** : le chargeur transforme le nom de la classe en chemin de fichier (App\Models\Equipement → app/Models/Equipement.php), donc le fichier doit porter exactement le nom de la classe.
+
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
 ---
@@ -119,6 +131,8 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 |---|---|---|---|
 | `PHP Fatal error: Uncaught Error: Failed opening required '.../seance-04/src/config.php'` (init.php, ligne 2) | init.php copié de la séance 3, alors que la configuration est maintenant dans config/config.php | require de config/config.php et app/Core/Database.php, Database::connexion() à la place de connecter() | Après un déplacement de fichiers, relancer php init.php tout de suite |
 | trouver(999) aurait renvoyé `[]` au lieu de `false` (repéré à la relecture) | fetchAll() renvoie toujours une liste | fetch() | fetch() pour une ligne, fetchAll() pour une liste |
+| `PHP Fatal error: Uncaught Error: Class "App\Models\Equipement" not found` (test volontaire) | Fichier renommé en equipement.php, alors que le chargeur cherche Equipement.php | Nom du fichier remis | Le fichier porte exactement le nom de la classe, majuscules comprises |
+| app/autoload.php vide et public/index.php revenu à la version de la séance 3 avant le commit | Fichiers remplacés par erreur | Fichiers réécrits selon le TP | Vérifier git status et git diff avant de commiter |
 
 ---
 
