@@ -1,31 +1,43 @@
 <?php
-function motif(string $route): string
+namespace App\Core;
+
+class Router
 {
-    $regex = preg_replace('#\{[a-z_]+\}#', '(\d+)', $route);
-    return '#^' . $regex . '$#';
-}
-
-function repartir(string $methode, string $chemin, array $routes): void
-{
-    $chemin_connu = false;
-
-    foreach ($routes as [$methode_route, $route, $action]) {
-        if (preg_match(motif($route), $chemin, $trouve) !== 1) {
-            continue;
-        }
-        $chemin_connu = true;
-
-        if ($methode_route !== $methode) {
-            continue;
-        }
-
-        array_shift($trouve);
-        $action(...array_map('intval', $trouve));
-        return;
+    public function __construct(private array $routes)
+    {
     }
 
-    if ($chemin_connu) {
-        erreur(405, 'Méthode non autorisée pour cette adresse.');
+    private function motif(string $route): string
+    {
+        $regex = preg_replace('#\{[a-z_]+\}#', '(\d+)', $route);
+        return '#^' . $regex . '$#';
     }
-    erreur(404, 'Page introuvable.');
+
+    public function repartir(Request $requete): void
+    {
+        $chemin_connu = false;
+
+        foreach ($this->routes as [$methode_route, $route, $action]) {
+            if (preg_match($this->motif($route), $requete->chemin(), $trouve) !== 1) {
+                continue;
+            }
+            $chemin_connu = true;
+
+            if ($methode_route !== $requete->methode()) {
+                continue;
+            }
+
+            array_shift($trouve);
+            [$classe, $methode] = $action;
+            $controleur = new $classe($requete);
+            $controleur->$methode(...array_map('intval', $trouve));
+            return;
+        }
+
+        $controleur = new Controller($requete);
+        if ($chemin_connu) {
+            $controleur->erreur(405, 'Méthode non autorisée pour cette adresse.');
+        }
+        $controleur->erreur(404, 'Page introuvable.');
+    }
 }

@@ -39,7 +39,7 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 |---|---|---|---|---|
 | 08:25 | 1 | Trous de app/Core/Database.php (connexion, $pdo) et de app/Models/Equipement.php (Models, static, fetch) ; méthodes tous, disponibles, estDisponible et decompte ; init.php mis à jour | trouver() renvoyait fetchAll() au lieu de fetch() ; init.php chargeait encore src/config.php de la séance 3 | fetch() pour une seule ligne, init.php qui utilise config/config.php et Database::connexion() ; toutes les méthodes testées |
 | 09:21 | 2 | app/autoload.php complété (préfixe App\\, remplacement de \\ par /), public/index.php complété (new Request()), essai.php qui affiche Equipement::tous() sans require de classe, puis supprimé | autoload.php s'est mal formé | test du fichier mal nommé |
-| | 3 | | | |
+| 09:30 | 3 | Request, Controller, Router, modèle Pret, 3 contrôleurs, vues dans app/Views. Suppression de src/ et templates/. | Découper actions.php en contrôleurs et modèles. | Avancer classe par classe et tester chaque route. Le SQL et la validation vont dans les modèles. |
 | | 4 | | | |
 | | 5 | | | |
 | | 6 | | | |
@@ -62,7 +62,9 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 
 **Partie 3 : pourquoi la méthode `erreur()` du contrôleur de base est-elle publique ? Que gagne-t-on à regrouper la validation dans le modèle ?**
 
-> Réponse :
+> Réponse : erreur() est publique car le routeur l'appelle de l'extérieur, pour le 404 et le 405.
+>
+> Avec la validation dans le modèle, les règles sont à un seul endroit. On peut les réutiliser et les tester sans navigateur.
 
 **Partie 4 : quelles parties de l'application restent impossibles à tester ainsi, et pourquoi ?**
 
@@ -118,6 +120,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Réponse rejetée ou modifiée, avec la raison** : aucune
 - **Vérification effectuée (documentation, test, relecture du code)** : php -l sur les deux fichiers ; php init.php puis php essai.php : les 4 équipements s'affichent sans aucun require de classe ; Equipement.php renommé en equipement.php : « Class "App\Models\Equipement" not found », puis remis ; essai.php supprimé
 - **Apprentissage (une phrase, avec vos mots)** : le chargeur transforme le nom de la classe en chemin de fichier (App\Models\Equipement → app/Models/Equipement.php), donc le fichier doit porter exactement le nom de la classe.
+
+### Échange n° 3
+
+- **Partie / niveau** : Partie 3 / niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : début de la classe Request.
+- **Prompt envoyé (résumé)** : « Guidez-moi étape par étape pour corriger ce qui est incorrect.
+- **Réponse retenue (résumé)** : plan classe par classe, puis classes, modèle Pret et contrôleurs écrits.
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : toutes les routes testées, mêmes codes qu'à la séance 3.
+- **Apprentissage (une phrase, avec vos mots)** : le contrôleur lit la requête et choisit la vue, le modèle s'occupe des données et des règles.
 
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 

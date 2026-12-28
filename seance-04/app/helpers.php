@@ -14,36 +14,8 @@ function url(string $chemin = '/'): string
     return '/' . ltrim($chemin, '/');
 }
 
-function vue(string $gabarit, array $donnees = [], string $titre = NOM_APPLICATION): void
-{
-    extract($donnees);
-    ob_start();
-    require RACINE . '/templates/' . $gabarit . '.php';
-    $contenu = ob_get_clean();
-    require RACINE . '/templates/layout.php';
-}
-
-function rediriger(string $chemin): void
-{
-    header('Location: ' . url($chemin));
-    exit;
-}
-
-function erreur(int $code, string $message): void
-{
-    http_response_code($code);
-    vue('erreur', ['code' => $code, 'message' => $message], 'Erreur ' . $code);
-    exit;
-}
-
-function chemin_courant(): string
-{
-    $chemin = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
-    return $chemin === '/' ? '/' : rtrim($chemin, '/');
-}
-
 function lien_actif(string $lien): bool
 {
-    $chemin = chemin_courant();
+    $chemin = (new App\Core\Request())->chemin();
     return $lien === '/' ? $chemin === '/' : str_starts_with($chemin, $lien);
 }
