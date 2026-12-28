@@ -41,7 +41,7 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 | 09:21 | 2 | app/autoload.php complété (préfixe App\\, remplacement de \\ par /), public/index.php complété (new Request()), essai.php qui affiche Equipement::tous() sans require de classe, puis supprimé | autoload.php s'est mal formé | test du fichier mal nommé |
 | 09:30 | 3 | Request, Controller, Router, modèle Pret, 3 contrôleurs, vues dans app/Views. Suppression de src/ et templates/. | Découper actions.php en contrôleurs et modèles. | Avancer classe par classe et tester chaque route. Le SQL et la validation vont dans les modèles. |
 | 09:51 | 4 | Script tests/modeles.php : base temporaire, fonction verifier(), 14 vérifications sur Equipement et Pret, code de sortie 1 en cas d'échec. | Définir DB_FILE avant la config : PHP refusait de la définir deux fois. Compter les échecs dans verifier(). | Dans config.php, DB_FILE n'est défini que s'il n'existe pas. Un compteur global d'échecs utilisé à la fin pour exit(). |
-| | 5 | | | |
+| 10:06 | 5 | Règle des 14 jours ajoutée dans Pret::valider(), 2 vérifications de plus dans tests/modeles.php (16 / 16). Audit avec les 3 grep. | Calculer le nombre de jours entre deux dates. Choisir entre > 14 et >= 14. | DateTime et diff()->days. Un prêt de 14 jours passe, 15 jours est refusé, avec un test pour chaque cas. |
 | | 6 | | | |
 
 ### Questions posées par le TP
@@ -72,7 +72,9 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 
 **Partie 5 : combien de fichiers la règle des 14 jours a-t-elle demandé de modifier, et lesquels ? Comment se compare l'effort avec celui de la séance 2 ?**
 
-> Réponse :
+> Réponse : Un seul fichier pour la règle : app/Models/Pret.php. J'ai aussi ajouté deux vérifications dans tests/modeles.php.
+>
+> À la séance 2, il fallait aussi un seul fichier, formulaire.php. Mais il fallait trouver la validation au milieu du HTML et du SQL, puis tester à la main dans le navigateur. Ici, la règle est au bon endroit et le test la vérifie en une commande.
 
 ---
 
@@ -81,18 +83,18 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 | Test | Résultat observé | Conforme à l'attendu ? |
 |---|---|---|
 | Nombre de vérifications écrites et nombre réussies | 14 écrites, 14 réussies, code de sortie 0. Avec un échec volontaire : 13 / 14 et code 1. La vraie base n'a pas changé. | Oui |
-| `grep -rn "Database" app/Controllers app/Views` | | |
-| `grep -rnE "echo|<html|<div" app/Models` | | |
-| `grep -rnE "\$_GET|\$_POST" app/Models app/Views` | | |
-| Routes de la séance 3 conservées (codes 200, 404, 405, 302) | | |
+| `grep -rn "Database" app/Controllers app/Views` | Rien ne s'affiche. | Oui |
+| `grep -rnE "echo|<html|<div" app/Models` | Rien ne s'affiche. | Oui |
+| `grep -rnE "\$_GET|\$_POST" app/Models app/Views` | Rien ne s'affiche. | Oui |
+| Routes de la séance 3 conservées (codes 200, 404, 405, 302) | /, /equipements, /equipements/1, /prets/nouveau : 200. /equipements/999 et /inconnue : 404. POST / : 405. Prêt valide : 302. Retour déjà fait : 409. | Oui |
 
 ---
 
 ## 4. Expérience A de la partie 5 : modifier une règle de gestion
 
-- **Règle ajoutée (durée maximale de 14 jours) et fichiers modifiés** :
-- **Même modification dans la séance 2 : fichiers concernés** :
-- **Conclusion sur la séparation des responsabilités** :
+- **Règle ajoutée (durée maximale de 14 jours) et fichiers modifiés** : dans Pret::valider(), si le retour prévu est à plus de 14 jours de la sortie, le message « Un prêt ne peut pas dépasser 14 jours. » s'affiche. Un seul fichier : app/Models/Pret.php, plus deux tests dans tests/modeles.php. Aucun contrôleur ni aucune vue à changer.
+- **Même modification dans la séance 2 : fichiers concernés** : formulaire.php, où la validation est mélangée avec le HTML et l'INSERT. Pas de test possible sans navigateur.
+- **Conclusion sur la séparation des responsabilités** : une règle de gestion se change dans le modèle seulement. On sait où la chercher et on peut la tester tout de suite.
 
 ---
 
