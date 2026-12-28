@@ -22,6 +22,20 @@ class Pret
         return $stmt->fetchAll();
     }
 
+    public static function enRetard(): array
+    {
+        $stmt = Database::connexion()->prepare(
+            'SELECT p.*, e.reference, e.designation,
+                    CAST(julianday(:aujourdhui) - julianday(p.date_retour_prevue) AS INTEGER) AS jours_retard
+             FROM prets p
+             JOIN equipements e ON e.id = p.equipement_id
+             WHERE p.date_retour_effective IS NULL AND p.date_retour_prevue < :aujourdhui
+             ORDER BY p.date_retour_prevue'
+        );
+        $stmt->execute([':aujourdhui' => date('Y-m-d')]);
+        return $stmt->fetchAll();
+    }
+
     public static function valider(array $valeurs): array
     {
         $erreurs = [];

@@ -60,6 +60,12 @@ Pret::rendre((int) $pret['id']);
 verifier(Equipement::trouver(3)['etat'] === 'Disponible', "rendre() remet l'équipement à Disponible");
 verifier(Pret::trouver((int) $pret['id'])['date_retour_effective'] === date('Y-m-d'), 'rendre() enregistre la date du jour');
 
+$retards = Pret::enRetard();
+verifier(count($retards) === 1 && $retards[0]['emprunteur'] === 'Hery', 'enRetard() renvoie le prêt de Hery');
+verifier($retards[0]['jours_retard'] > 0 && $retards[0]['reference'] === 'PC-014', 'enRetard() donne la référence et les jours de retard');
+Pret::rendre((int) $retards[0]['id']);
+verifier(Pret::enRetard() === [], 'enRetard() ignore un prêt rendu');
+
 unlink(DB_FILE);
 
 echo "\n" . ($total - $echecs) . " / $total vérifications réussies\n";

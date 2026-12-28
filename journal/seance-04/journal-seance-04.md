@@ -42,7 +42,7 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 | 09:30 | 3 | Request, Controller, Router, modèle Pret, 3 contrôleurs, vues dans app/Views. Suppression de src/ et templates/. | Découper actions.php en contrôleurs et modèles. | Avancer classe par classe et tester chaque route. Le SQL et la validation vont dans les modèles. |
 | 09:51 | 4 | Script tests/modeles.php : base temporaire, fonction verifier(), 14 vérifications sur Equipement et Pret, code de sortie 1 en cas d'échec. | Définir DB_FILE avant la config : PHP refusait de la définir deux fois. Compter les échecs dans verifier(). | Dans config.php, DB_FILE n'est défini que s'il n'existe pas. Un compteur global d'échecs utilisé à la fin pour exit(). |
 | 10:06 | 5 | Règle des 14 jours ajoutée dans Pret::valider(), 2 vérifications de plus dans tests/modeles.php (16 / 16). Audit avec les 3 grep. | Calculer le nombre de jours entre deux dates. Choisir entre > 14 et >= 14. | DateTime et diff()->days. Un prêt de 14 jours passe, 15 jours est refusé, avec un test pour chaque cas. |
-| | 6 | | | |
+| 11:30 | 6 | Défi B : Pret::enRetard(), action retards() dans PretController, route GET /prets/retards, vue retards.php, lien « Retards » dans le menu, 3 vérifications de plus (19 / 19). | Calculer les jours de retard. Écrire un test qui reste juste quel que soit le jour où on le lance. | julianday() de SQLite pour les jours, et la date du jour passée depuis PHP. Le test utilise le prêt de Hery (retour prévu le 20/12/2026), toujours en retard, puis le rend. |
 
 ### Questions posées par le TP
 
@@ -143,6 +143,21 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Vérification effectuée (documentation, test, relecture du code)** : 14 / 14, un échec volontaire donne le code 1, la vraie base reste la même.
 - **Apprentissage (une phrase, avec vos mots)** : on teste les modèles sur une base temporaire pour ne jamais toucher aux vraies données.
 
+### Échange n° 5
+
+- **Partie / niveau** : Partie 6 / niveau 3
+- **Essai seul avant le prompt (durée, résultat)** : lecture des 4 défis, choix du B.
+- **Prompt envoyé (résumé)** : « Je passe à la partie 6, est-ce correct ? ».
+- **Réponse retenue (résumé)** :: méthode du modèle et 3 tests.
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Justification des choix** :
+  - le SQL dans le modèle, pour garder les contrôleurs sans requête ;
+  - la date du jour donnée par PHP, comme dans rendre(), pour que les deux méthodes utilisent la même date ;
+  - julianday() pour avoir les jours de retard directement dans le résultat ;
+  - une route GET, car la page ne fait que lire.
+- **Vérification effectuée (documentation, test, relecture du code)** : 19 / 19, curl (200 et 405), validation HTML, capture, cas sans retard.
+- **Apprentissage (une phrase, avec vos mots)** : une nouvelle page se construit en ajoutant un morceau dans chaque couche, sans toucher au reste.
+
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
 ---
@@ -163,10 +178,14 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 ## 7. Défi de niveau 3 (si réalisé)
 
-- **Défi choisi** (A, B, C ou D) :
-- **Démarche suivie** :
-- **Résultat** (captures dans `journal/seance-04/captures/`) :
-- **Limites constatées** :
+- **Défi choisi** (A, B, C ou D) : B, les prêts en retard.
+- **Démarche suivie** : une couche à la fois, comme le MVC le demande.
+  - Modèle : Pret::enRetard() cherche les prêts non rendus dont le retour prévu est avant aujourd'hui. Une jointure ajoute la référence et la désignation, julianday() calcule les jours de retard.
+  - Contrôleur : retards() appelle le modèle et envoie la liste à la vue.
+  - Vue : retards.php affiche un tableau, ou « Aucun prêt en retard ».
+  - Route GET /prets/retards et lien dans le menu.
+- **Résultat** (captures dans `journal/seance-04/captures/`) : defi-b-retards.png. Le prêt de Hery s'affiche avec 8 jours de retard. GET donne 200, POST donne 405. Après le retour du prêt, la page affiche « Aucun prêt en retard ». 19 / 19 vérifications, les 3 grep n'affichent toujours rien.
+- **Limites constatées** : la page n'envoie pas de rappel à l'emprunteur. Elle se base sur la date du serveur.
 
 ---
 

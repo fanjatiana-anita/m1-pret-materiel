@@ -3,6 +3,7 @@ $liens = [
     '/'              => 'Accueil',
     '/equipements'   => 'Équipements',
     '/prets/nouveau' => 'Nouveau prêt',
+    '/prets/retards' => 'Retards',
 ];
 ?>
 <!DOCTYPE html>
