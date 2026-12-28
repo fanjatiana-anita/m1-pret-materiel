@@ -40,7 +40,7 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 | 08:25 | 1 | Trous de app/Core/Database.php (connexion, $pdo) et de app/Models/Equipement.php (Models, static, fetch) ; méthodes tous, disponibles, estDisponible et decompte ; init.php mis à jour | trouver() renvoyait fetchAll() au lieu de fetch() ; init.php chargeait encore src/config.php de la séance 3 | fetch() pour une seule ligne, init.php qui utilise config/config.php et Database::connexion() ; toutes les méthodes testées |
 | 09:21 | 2 | app/autoload.php complété (préfixe App\\, remplacement de \\ par /), public/index.php complété (new Request()), essai.php qui affiche Equipement::tous() sans require de classe, puis supprimé | autoload.php s'est mal formé | test du fichier mal nommé |
 | 09:30 | 3 | Request, Controller, Router, modèle Pret, 3 contrôleurs, vues dans app/Views. Suppression de src/ et templates/. | Découper actions.php en contrôleurs et modèles. | Avancer classe par classe et tester chaque route. Le SQL et la validation vont dans les modèles. |
-| | 4 | | | |
+| 09:51 | 4 | Script tests/modeles.php : base temporaire, fonction verifier(), 14 vérifications sur Equipement et Pret, code de sortie 1 en cas d'échec. | Définir DB_FILE avant la config : PHP refusait de la définir deux fois. Compter les échecs dans verifier(). | Dans config.php, DB_FILE n'est défini que s'il n'existe pas. Un compteur global d'échecs utilisé à la fin pour exit(). |
 | | 5 | | | |
 | | 6 | | | |
 
@@ -68,7 +68,7 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 
 **Partie 4 : quelles parties de l'application restent impossibles à tester ainsi, et pourquoi ?**
 
-> Réponse :
+> Réponse : On ne peut pas tester les contrôleurs, le routeur, les vues et les redirections. Ils ont besoin d'une vraie requête HTTP ($_GET, $_POST, header(), exit, HTML). Pour eux, il faut lancer le serveur et utiliser curl ou le navigateur.
 
 **Partie 5 : combien de fichiers la règle des 14 jours a-t-elle demandé de modifier, et lesquels ? Comment se compare l'effort avec celui de la séance 2 ?**
 
@@ -80,7 +80,7 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 
 | Test | Résultat observé | Conforme à l'attendu ? |
 |---|---|---|
-| Nombre de vérifications écrites et nombre réussies | | |
+| Nombre de vérifications écrites et nombre réussies | 14 écrites, 14 réussies, code de sortie 0. Avec un échec volontaire : 13 / 14 et code 1. La vraie base n'a pas changé. | Oui |
 | `grep -rn "Database" app/Controllers app/Views` | | |
 | `grep -rnE "echo|<html|<div" app/Models` | | |
 | `grep -rnE "\$_GET|\$_POST" app/Models app/Views` | | |
@@ -131,6 +131,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Vérification effectuée (documentation, test, relecture du code)** : toutes les routes testées, mêmes codes qu'à la séance 3.
 - **Apprentissage (une phrase, avec vos mots)** : le contrôleur lit la requête et choisit la vue, le modèle s'occupe des données et des règles.
 
+### Échange n° 4
+
+- **Partie / niveau** : Partie 4 / niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : lecture des 5 points du TP.
+- **Prompt envoyé (résumé)** : « Je passe à la partie 4, est-ce correct ? ».
+- **Réponse retenue (résumé)** : le piège de DB_FILE déjà défini dans config.php, puis le script de test écrit.
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : 14 / 14, un échec volontaire donne le code 1, la vraie base reste la même.
+- **Apprentissage (une phrase, avec vos mots)** : on teste les modèles sur une base temporaire pour ne jamais toucher aux vraies données.
+
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
 ---
@@ -145,6 +155,7 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 | trouver(999) aurait renvoyé `[]` au lieu de `false` (repéré à la relecture) | fetchAll() renvoie toujours une liste | fetch() | fetch() pour une ligne, fetchAll() pour une liste |
 | `PHP Fatal error: Uncaught Error: Class "App\Models\Equipement" not found` (test volontaire) | Fichier renommé en equipement.php, alors que le chargeur cherche Equipement.php | Nom du fichier remis | Le fichier porte exactement le nom de la classe, majuscules comprises |
 | app/autoload.php vide et public/index.php revenu à la version de la séance 3 avant le commit | Fichiers remplacés par erreur | Fichiers réécrits selon le TP | Vérifier git status et git diff avant de commiter |
+| Constante DB_FILE définie deux fois (test, puis config.php) | config.php utilisait const, qui ne vérifie pas si la constante existe déjà. | `if (!defined('DB_FILE')) define(...)` dans config.php. | Laisser une constante modifiable quand un test doit la changer. |
 
 ---
 
