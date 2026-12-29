@@ -40,7 +40,7 @@ Rappelez les trois éléments de code écrits à la main que vous aviez notés �
 | 08:30 | 1 | Section autoload de composer.json (psr-4, App\\ vers app/), composer dump-autoload, suppression de app/autoload.php, vendor/autoload.php chargé dans public/index.php, init.php et tests/modeles.php. vendor/ ajouté au .gitignore. | Écrire App\\ avec deux barres en JSON. Penser à init.php, qui chargeait Database.php à la main. | En JSON, \ s'écrit \\. init.php passe aussi par vendor/autoload.php. php init.php et php tests/modeles.php (19 / 19) fonctionnent. |
 | 09:18 | 2 | public/index.php avec Flight::start(), 3 routes Flight dans config/routes.php avec @id:[0-9]+, AccueilController et EquipementController sans héritage, fonctions afficher() et erreur() dans helpers.php. | Enlever l'ancien routeur de index.php et de routes.php. Ajouter use Flight; dans les contrôleurs. Garder les pages dans layout.php. | Flight::render() avec une clé « contenu », puis le layout. Flight::halt() pour les erreurs. Paramètre en string, converti avec (int). |
 | 09:40 | 3 | 4 routes des prêts avec @id:[0-9]+, notFound avec Flight::map, PretController sans héritage (query, data, afficher, erreur, Flight::redirect), lien_actif() avec Flight::request()->url. Suppression de Router, Request et Controller. | Relier chaque route à la bonne méthode. Lire les champs du formulaire avec data. Trouver le chemin sans la partie ?q=… pour le menu. | Une méthode par route, testée avec curl. trim((string) ($donnees->champ ?? '')) pour chaque champ. parse_url(…, PHP_URL_PATH) pour le chemin. |
-| | 4 | | | |
+| 10:15 | 4 | Tableau de comparaison séance 4 / séance 5 et conclusion. | Estimer les lignes supprimées pour chaque fonction. | Relecture de Router.php, Request.php, Controller.php et autoload.php de la séance 4, ligne par ligne. |
 | | 5 | | | |
 | | 6 | | | |
 
@@ -62,7 +62,22 @@ Rappelez les trois éléments de code écrits à la main que vous aviez notés �
 
 **Partie 4 : quelle conclusion tirez-vous du tableau de comparaison : fonctions prises en charge par le micro-framework, et éléments restant à votre charge ?**
 
-> Réponse :
+| Fonction | Séance 4 (code écrit par vous) | Séance 5 (Flight) | Lignes de code supprimées (estimation) |
+|---|---|---|---|
+| Lecture de la méthode et du chemin | Request::methode() et chemin() avec $_SERVER et parse_url | Flight::request()->method et ->url | 8 |
+| Correspondance des routes | Tableau de routes, Router::motif() et la boucle de repartir() avec preg_match | Flight::route('GET /chemin', [Classe::class, 'méthode']) | 25 |
+| Paramètres d'URL | {id} changé en (\d+), puis array_map('intval') | @id:[0-9]+, reçu en chaîne, converti avec (int) dans le contrôleur | 3 |
+| Lecture de GET et POST | Request::get() et post() avec trim($_GET…) | Flight::request()->query et ->data | 8 |
+| Rendu des vues | Controller::vue() avec extract, ob_start et require du layout | Flight::render() avec une clé « contenu », dans afficher() | 8 (afficher() en ajoute 5) |
+| Réponses 404 et 405 | $chemin_connu dans repartir(), puis erreur(404 ou 405) | notFound pour le 404 (Flight::map), 405 automatique | 8 (erreur() en ajoute 5) |
+| Redirection | Controller::rediriger() avec header() et exit | Flight::redirect() (code 303) | 4 |
+| Chargement des classes | app/autoload.php avec spl_autoload_register | vendor/autoload.php de Composer (psr-4 dans composer.json) | 12 |
+
+En tout, environ 110 lignes supprimées (Router, Request, Controller, autoload.php), et une dizaine ajoutées dans helpers.php.
+
+> Réponse : Flight s'occupe de toute la partie HTTP : lire la requête, trouver la route, passer les paramètres, afficher une vue, répondre en 404, 405 ou par une redirection. Composer charge les classes.
+>
+> Restent à ma charge : les modèles et le SQL, la validation dans Pret::valider(), les règles de gestion (14 jours, retards), les gabarits HTML et l'échappement avec e(), la page d'erreur et la mise en page. C'est le cœur de l'application, Flight n'y touche pas.
 
 **Partie 5 : quelle différence de comportement avec votre routeur de la séance 4 ? Qu'apporte la lecture du code source par rapport à la documentation ?**
 
@@ -126,6 +141,7 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Réponse rejetée ou modifiée, avec la raison** : aucune
 - **Vérification effectuée (documentation, test, relecture du code)** : curl sur toutes les routes (200, 303, 404, 405, 409), menu actif, XSS échappé, grep sans $_GET ni $_POST dans les contrôleurs, 19 / 19.
 - **Apprentissage (une phrase, avec vos mots)** : Flight remplace mon routeur et mon objet Request, mais les modèles et les vues restent les mêmes.
+
 
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
