@@ -38,7 +38,7 @@ Rappelez les trois éléments de code écrits à la main que vous aviez notés �
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 |---|---|---|---|---|
 | 08:30 | 1 | Section autoload de composer.json (psr-4, App\\ vers app/), composer dump-autoload, suppression de app/autoload.php, vendor/autoload.php chargé dans public/index.php, init.php et tests/modeles.php. vendor/ ajouté au .gitignore. | Écrire App\\ avec deux barres en JSON. Penser à init.php, qui chargeait Database.php à la main. | En JSON, \ s'écrit \\. init.php passe aussi par vendor/autoload.php. php init.php et php tests/modeles.php (19 / 19) fonctionnent. |
-| | 2 | | | |
+| 09:18 | 2 | public/index.php avec Flight::start(), 3 routes Flight dans config/routes.php avec @id:[0-9]+, AccueilController et EquipementController sans héritage, fonctions afficher() et erreur() dans helpers.php. | Enlever l'ancien routeur de index.php et de routes.php. Ajouter use Flight; dans les contrôleurs. Garder les pages dans layout.php. | Flight::render() avec une clé « contenu », puis le layout. Flight::halt() pour les erreurs. Paramètre en string, converti avec (int). |
 | | 3 | | | |
 | | 4 | | | |
 | | 5 | | | |
@@ -54,7 +54,11 @@ Rappelez les trois éléments de code écrits à la main que vous aviez notés �
 
 **Partie 2 : qui crée l'objet contrôleur : votre code ou Flight ? Que se passe-t-il si une méthode de contrôleur déclare un paramètre `int $id` ? Notez le message d'erreur exact et son explication.**
 
-> Réponse :
+> Réponse : C'est Flight qui crée le contrôleur. On lui donne seulement [EquipementController::class, 'detail'], et son Dispatcher fait le new (Dispatcher.php, ligne 341).
+>
+> Avec int $id, la page donne une erreur 500. Message exact (avec flight.debug) : `App\Controllers\EquipementController::detail(): Argument #1 ($id) must be of type int, string given, called in .../vendor/flightphp/core/flight/core/Dispatcher.php on line 344`.
+>
+> Flight passe toujours les paramètres d'URL en chaîne, et Dispatcher.php a declare(strict_types=1). PHP ne convertit donc pas "2" en 2. Il faut recevoir string $id et faire (int) $id soi-même.
 
 **Partie 4 : quelle conclusion tirez-vous du tableau de comparaison : fonctions prises en charge par le micro-framework, et éléments restant à votre charge ?**
 
@@ -70,10 +74,10 @@ Rappelez les trois éléments de code écrits à la main que vous aviez notés �
 
 | Test | Résultat observé | Conforme à l'attendu ? |
 |---|---|---|
-| `GET /` | | |
-| `GET /equipements/2` | | |
-| `GET /equipements/abc` | | |
-| `GET /equipements/999` | | |
+| `GET /` | 200, page d'accueil dans le layout. | Oui |
+| `GET /equipements/2` | 200, fiche de l'ordinateur portable, lien « Équipements » actif. | Oui |
+| `GET /equipements/abc` | 404, la contrainte [0-9]+ refuse « abc ». Page 404 de Flight pour l'instant, la nôtre arrive en partie 3 avec notFound. | Oui pour le code |
+| `GET /equipements/999` | 404 avec notre page « Équipement introuvable. ». | Oui |
 | `POST /prets/nouveau` avec des données invalides | | |
 | `POST /prets/nouveau` avec des données valides (code de redirection) | | |
 | `GET /prets/3/retour` (route déclarée en POST seulement) | | |
@@ -105,13 +109,13 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 ### Échange n° 2
 
-- **Partie / niveau** :
-- **Essai seul avant le prompt (durée, résultat)** :
-- **Prompt envoyé** :
-- **Réponse retenue (résumé)** :
-- **Réponse rejetée ou modifiée, avec la raison** :
-- **Vérification effectuée (documentation, test, relecture du code)** :
-- **Apprentissage (une phrase, avec vos mots)** :
+- **Partie / niveau** : Partie 2 / niveau 1
+- **Essai seul avant le prompt (durée, résultat)** : routes Flight ajoutées dans routes.php et code Flight ajouté dans index.php, à côté de l'ancien routeur. Avertissement de l'éditeur sur Flight.
+- **Prompt envoyé** : « Le Flight a un avertissement qu'il n'est pas importé ? »
+- **Réponse retenue (résumé)** : l'avertissement vient de l'éditeur, pas de PHP : use Flight; n'est utile que dans un fichier avec namespace. Puis correction de index.php, routes.php, les deux contrôleurs.
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : lecture de Engine.php et View.php de Flight (render, halt, notFound) ; curl sur les routes ; essai de int $id ; 19 / 19.
+- **Apprentissage (une phrase, avec vos mots)** : avec Flight, je déclare seulement les routes, c'est lui qui crée le contrôleur et lui passe les paramètres en chaînes.
 
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
@@ -124,6 +128,8 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 | Message d'erreur exact | Cause trouvée | Correction | Comment l'éviter |
 |---|---|---|---|
 | vendor/ et data/pret.sqlite listés dans git status | Dans .gitignore, les règles étaient collées sur une seule ligne : `data/*.sqlitedata/*.sqlite`. | Une règle par ligne : `data/*.sqlite` puis `vendor/`. | Après un changement du .gitignore, regarder git status avant git add. |
+| `Undefined type 'Flight'` (avertissement de l'éditeur, public/index.php et config/routes.php) | L'extension PHP de VS Code avait indexé le projet avant l'installation de Flight. | « Intelephense: Index workspace ». Dans les contrôleurs, qui ont un namespace, use Flight; est obligatoire. | Réindexer après composer require. Importer Flight dans chaque fichier avec namespace. |
+| `EquipementController::detail(): Argument #1 ($id) must be of type int, string given` (test volontaire, Dispatcher.php ligne 344) | Flight passe les paramètres d'URL en chaînes et Dispatcher.php est en strict_types. | detail(string $id) puis (int) $id. | Typer en string les paramètres reçus de l'URL. |
 
 ---
 

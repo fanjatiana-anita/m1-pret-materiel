@@ -19,3 +19,15 @@ function lien_actif(string $lien): bool
     $chemin = (new App\Core\Request())->chemin();
     return $lien === '/' ? $chemin === '/' : str_starts_with($chemin, $lien);
 }
+
+function afficher(string $gabarit, array $donnees = [], string $titre = NOM_APPLICATION): void
+{
+    Flight::render($gabarit, $donnees, 'contenu');
+    Flight::render('layout', ['titre' => $titre]);
+}
+
+function erreur(int $code, string $message): void
+{
+    Flight::render('erreur', ['code' => $code, 'message' => $message], 'contenu');
+    Flight::halt($code, Flight::view()->fetch('layout', ['titre' => 'Erreur ' . $code]));
+}
