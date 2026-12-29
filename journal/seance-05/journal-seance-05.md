@@ -39,7 +39,7 @@ Rappelez les trois éléments de code écrits à la main que vous aviez notés �
 |---|---|---|---|---|
 | 08:30 | 1 | Section autoload de composer.json (psr-4, App\\ vers app/), composer dump-autoload, suppression de app/autoload.php, vendor/autoload.php chargé dans public/index.php, init.php et tests/modeles.php. vendor/ ajouté au .gitignore. | Écrire App\\ avec deux barres en JSON. Penser à init.php, qui chargeait Database.php à la main. | En JSON, \ s'écrit \\. init.php passe aussi par vendor/autoload.php. php init.php et php tests/modeles.php (19 / 19) fonctionnent. |
 | 09:18 | 2 | public/index.php avec Flight::start(), 3 routes Flight dans config/routes.php avec @id:[0-9]+, AccueilController et EquipementController sans héritage, fonctions afficher() et erreur() dans helpers.php. | Enlever l'ancien routeur de index.php et de routes.php. Ajouter use Flight; dans les contrôleurs. Garder les pages dans layout.php. | Flight::render() avec une clé « contenu », puis le layout. Flight::halt() pour les erreurs. Paramètre en string, converti avec (int). |
-| | 3 | | | |
+| 09:40 | 3 | 4 routes des prêts avec @id:[0-9]+, notFound avec Flight::map, PretController sans héritage (query, data, afficher, erreur, Flight::redirect), lien_actif() avec Flight::request()->url. Suppression de Router, Request et Controller. | Relier chaque route à la bonne méthode. Lire les champs du formulaire avec data. Trouver le chemin sans la partie ?q=… pour le menu. | Une méthode par route, testée avec curl. trim((string) ($donnees->champ ?? '')) pour chaque champ. parse_url(…, PHP_URL_PATH) pour le chemin. |
 | | 4 | | | |
 | | 5 | | | |
 | | 6 | | | |
@@ -78,10 +78,10 @@ Rappelez les trois éléments de code écrits à la main que vous aviez notés �
 | `GET /equipements/2` | 200, fiche de l'ordinateur portable, lien « Équipements » actif. | Oui |
 | `GET /equipements/abc` | 404, la contrainte [0-9]+ refuse « abc ». Page 404 de Flight pour l'instant, la nôtre arrive en partie 3 avec notFound. | Oui pour le code |
 | `GET /equipements/999` | 404 avec notre page « Équipement introuvable. ». | Oui |
-| `POST /prets/nouveau` avec des données invalides | | |
-| `POST /prets/nouveau` avec des données valides (code de redirection) | | |
-| `GET /prets/3/retour` (route déclarée en POST seulement) | | |
-| `php tests/modeles.php` | | |
+| `POST /prets/nouveau` avec des données invalides | 200, le formulaire revient avec les messages d'erreur et les valeurs saisies. Un prêt de 15 jours est refusé. | Oui |
+| `POST /prets/nouveau` avec des données valides (code de redirection) | 303 vers /equipements/1. À la séance 4 c'était 302. Les deux mènent à la fiche ; 303 dit clairement au navigateur de faire un GET après le POST. | Oui |
+| `GET /prets/3/retour` (route déclarée en POST seulement) | 405, texte de Flight : « Method Not Allowed. Allowed Methods are: POST, OPTIONS ». | Oui pour le code |
+| `php tests/modeles.php` | 19 / 19, les modèles n'ont pas changé. | Oui |
 
 ---
 
@@ -117,6 +117,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Vérification effectuée (documentation, test, relecture du code)** : lecture de Engine.php et View.php de Flight (render, halt, notFound) ; curl sur les routes ; essai de int $id ; 19 / 19.
 - **Apprentissage (une phrase, avec vos mots)** : avec Flight, je déclare seulement les routes, c'est lui qui crée le contrôleur et lui passe les paramètres en chaînes.
 
+### Échange n° 3
+
+- **Partie / niveau** : Partie 3 / niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : les 4 routes des prêts ajoutées dans routes.php.
+- **Prompt envoyé** : « Guidez-moi étape par étape pour la partie 3 »
+- **Réponse retenue (résumé)** : un plan en 7 étapes, puis relier les routes aux bonnes méthodes et écrit PretController, notFound et lien_actif(), et supprimé l'ancien cadre.
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : curl sur toutes les routes (200, 303, 404, 405, 409), menu actif, XSS échappé, grep sans $_GET ni $_POST dans les contrôleurs, 19 / 19.
+- **Apprentissage (une phrase, avec vos mots)** : Flight remplace mon routeur et mon objet Request, mais les modèles et les vues restent les mêmes.
+
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
 ---
@@ -130,6 +140,7 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 | vendor/ et data/pret.sqlite listés dans git status | Dans .gitignore, les règles étaient collées sur une seule ligne : `data/*.sqlitedata/*.sqlite`. | Une règle par ligne : `data/*.sqlite` puis `vendor/`. | Après un changement du .gitignore, regarder git status avant git add. |
 | `Undefined type 'Flight'` (avertissement de l'éditeur, public/index.php et config/routes.php) | L'extension PHP de VS Code avait indexé le projet avant l'installation de Flight. | « Intelephense: Index workspace ». Dans les contrôleurs, qui ont un namespace, use Flight; est obligatoire. | Réindexer après composer require. Importer Flight dans chaque fichier avec namespace. |
 | `EquipementController::detail(): Argument #1 ($id) must be of type int, string given` (test volontaire, Dispatcher.php ligne 344) | Flight passe les paramètres d'URL en chaînes et Dispatcher.php est en strict_types. | detail(string $id) puis (int) $id. | Typer en string les paramètres reçus de l'URL. |
+| POST /prets/nouveau réaffichait le formulaire au lieu d'enregistrer le prêt | Les 4 routes des prêts appelaient la méthode formulaire. | Chaque route reliée à sa méthode : enregistrer, retards, retour. | Tester chaque route avec curl juste après l'avoir ajoutée. |
 
 ---
 

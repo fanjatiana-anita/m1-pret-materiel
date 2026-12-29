@@ -16,7 +16,7 @@ function url(string $chemin = '/'): string
 
 function lien_actif(string $lien): bool
 {
-    $chemin = (new App\Core\Request())->chemin();
+    $chemin = rtrim((string) parse_url(Flight::request()->url, PHP_URL_PATH), '/') ?: '/';
     return $lien === '/' ? $chemin === '/' : str_starts_with($chemin, $lien);
 }
 
