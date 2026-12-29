@@ -1,0 +1,21 @@
+<?php
+function e(?string $texte): string
+{
+    return htmlspecialchars($texte ?? '', ENT_QUOTES, 'UTF-8');
+}
+
+function classe_etat(string $etat): string
+{
+    return 'text-bg-' . (ETATS[$etat] ?? 'secondary');
+}
+
+function url(string $chemin = '/'): string
+{
+    return '/' . ltrim($chemin, '/');
+}
+
+function lien_actif(string $lien): bool
+{
+    $chemin = (new App\Core\Request())->chemin();
+    return $lien === '/' ? $chemin === '/' : str_starts_with($chemin, $lien);
+}
