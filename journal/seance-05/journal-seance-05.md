@@ -42,7 +42,7 @@ Rappelez les trois éléments de code écrits à la main que vous aviez notés �
 | 09:40 | 3 | 4 routes des prêts avec @id:[0-9]+, notFound avec Flight::map, PretController sans héritage (query, data, afficher, erreur, Flight::redirect), lien_actif() avec Flight::request()->url. Suppression de Router, Request et Controller. | Relier chaque route à la bonne méthode. Lire les champs du formulaire avec data. Trouver le chemin sans la partie ?q=… pour le menu. | Une méthode par route, testée avec curl. trim((string) ($donnees->champ ?? '')) pour chaque champ. parse_url(…, PHP_URL_PATH) pour le chemin. |
 | 10:15 | 4 | Tableau de comparaison séance 4 / séance 5 et conclusion. | Estimer les lignes supprimées pour chaque fonction. | Relecture de Router.php, Request.php, Controller.php et autoload.php de la séance 4, ligne par ligne. |
 | 10:27 | 5 | Lecture de net/Route.php, net/Router.php et Engine.php. Tests curl -i sur GET /prets/3/retour et sur une redirection, comparés avec la séance 4. | Suivre le chemin d'une requête à travers trois fichiers de Flight. | grep sur matchUrl, methodNotFound et redirect pour trouver les bonnes lignes, puis un test curl pour confirmer chaque lecture. |
-| | 6 | | | |
+| 10:54 | 6 | Défi A : ApiController avec equipements() et equipement(), routes GET /api/equipements et /api/equipements/@id:[0-9]+, réponses avec Flight::json. | Garder les accents lisibles dans le JSON. Renvoyer une erreur 404 en JSON, et non la page HTML. | Option JSON_UNESCAPED_UNICODE dans Flight::json. Pour un id inconnu, Flight::json([...], 404) puis return. |
 
 ### Questions posées par le TP
 
@@ -159,6 +159,22 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Vérification effectuée (documentation, test, relecture du code)** : relecture des lignes citées dans vendor/ ; curl -i : 405 avec Allow, 303 contre 302 ; /EQUIPEMENTS/2 : 200 contre 404.
 - **Apprentissage (une phrase, avec vos mots)** : quand un framework surprend, on lit son code : la réponse y est, avec le numéro de ligne.
 
+### Échange n° 5
+
+- **Partie / niveau** : Partie 6 / niveau 3
+- **Essai seul avant le prompt (durée, résultat)** : lecture des 4 défis, choix du A, lecture de Engine::_json() dans vendor/.
+- **Prompt envoyé** : « Pour le défi A, compare deux façons de renvoyer du JSON avec Flight : Flight::json() ou json_encode() avec header(). Propose un brouillon d'ApiController avec une route liste et une route détail, et un 404 en JSON pour un id inconnu, en réutilisant mes modèles. Justifie chaque choix. »
+- **Réponse retenue (résumé)** : un tableau qui compare les deux façons. Flight::json() est retenu : une ligne, Content-Type et code HTTP mis par Flight, erreurs d'encodage signalées (JSON_THROW_ON_ERROR). Puis un brouillon d'ApiController avec deux routes GET et un 404 en JSON.
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Justification des choix** :
+  - Flight::json() : il met le bon en-tête et le code HTTP en une ligne, comme Flight::redirect() pour les redirections ;
+  - un contrôleur à part : les pages HTML et l'API ne se mélangent pas ;
+  - les modèles réutilisés tels quels : la séparation MVC de la séance 4 sert ici ;
+  - JSON_UNESCAPED_UNICODE : « Caméra » reste lisible au lieu de « Cam\u00e9ra » ;
+  - return après le 404 : Flight::json() n'arrête pas le script.
+- **Vérification effectuée (documentation, test, relecture du code)** : curl -i sur les 3 routes (200, 200, 404 avec application/json), JSON validé avec python3 -m json.tool, captures, 19 / 19.
+- **Apprentissage (une phrase, avec vos mots)** : avec des modèles bien séparés, ajouter une API ne demande qu'un contrôleur et deux routes.
+
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
 ---
@@ -178,10 +194,17 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 ## 7. Défi de niveau 3 (si réalisé)
 
-- **Défi choisi** (A, B, C ou D) :
+- **Défi choisi** (A, B, C ou D) : A, API JSON.
 - **Démarche suivie** :
-- **Résultat** (captures dans `journal/seance-05/captures/`) :
-- **Limites constatées** :
+  - Lecture de Engine::_json() dans vendor/ : il met le code, l'en-tête Content-Type: application/json, puis écrit le JSON.
+  - Un nouveau contrôleur ApiController, séparé des pages HTML, qui réutilise Equipement::tous(), Equipement::trouver() et Pret::deEquipement() sans les changer.
+  - Deux routes GET, avec la même contrainte [0-9]+ que pour les pages.
+- **Résultat** (captures dans `journal/seance-05/captures/`) : defi-a-api-detail.png et defi-a-api-404.png.
+  - /api/equipements : 200, application/json, les 4 équipements.
+  - /api/equipements/2 : 200, l'équipement avec ses prêts.
+  - /api/equipements/999 : 404, {"erreur":"Équipement introuvable.","id":999}.
+  - POST /api/equipements : 405. Les pages HTML répondent comme avant, 19 / 19.
+- **Limites constatées** : /api/equipements/abc renvoie la page 404 en HTML, car notFound est commun à tout le site. L'API est en lecture seule et sans authentification.
 
 ---
 
