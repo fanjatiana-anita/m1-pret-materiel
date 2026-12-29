@@ -41,7 +41,7 @@ Rappelez les trois éléments de code écrits à la main que vous aviez notés �
 | 09:18 | 2 | public/index.php avec Flight::start(), 3 routes Flight dans config/routes.php avec @id:[0-9]+, AccueilController et EquipementController sans héritage, fonctions afficher() et erreur() dans helpers.php. | Enlever l'ancien routeur de index.php et de routes.php. Ajouter use Flight; dans les contrôleurs. Garder les pages dans layout.php. | Flight::render() avec une clé « contenu », puis le layout. Flight::halt() pour les erreurs. Paramètre en string, converti avec (int). |
 | 09:40 | 3 | 4 routes des prêts avec @id:[0-9]+, notFound avec Flight::map, PretController sans héritage (query, data, afficher, erreur, Flight::redirect), lien_actif() avec Flight::request()->url. Suppression de Router, Request et Controller. | Relier chaque route à la bonne méthode. Lire les champs du formulaire avec data. Trouver le chemin sans la partie ?q=… pour le menu. | Une méthode par route, testée avec curl. trim((string) ($donnees->champ ?? '')) pour chaque champ. parse_url(…, PHP_URL_PATH) pour le chemin. |
 | 10:15 | 4 | Tableau de comparaison séance 4 / séance 5 et conclusion. | Estimer les lignes supprimées pour chaque fonction. | Relecture de Router.php, Request.php, Controller.php et autoload.php de la séance 4, ligne par ligne. |
-| | 5 | | | |
+| 10:27 | 5 | Lecture de net/Route.php, net/Router.php et Engine.php. Tests curl -i sur GET /prets/3/retour et sur une redirection, comparés avec la séance 4. | Suivre le chemin d'une requête à travers trois fichiers de Flight. | grep sur matchUrl, methodNotFound et redirect pour trouver les bonnes lignes, puis un test curl pour confirmer chaque lecture. |
 | | 6 | | | |
 
 ### Questions posées par le TP
@@ -81,7 +81,13 @@ En tout, environ 110 lignes supprimées (Router, Request, Controller, autoload.p
 
 **Partie 5 : quelle différence de comportement avec votre routeur de la séance 4 ? Qu'apporte la lecture du code source par rapport à la documentation ?**
 
-> Réponse :
+> Réponse : Les codes 404 et 405 sont les mêmes, mais plusieurs détails changent :
+> - la redirection donne 303 au lieu de 302 ;
+> - le 405 est un texte brut, avec l'en-tête Allow: POST, OPTIONS ;
+> - Flight ne tient pas compte des majuscules : /EQUIPEMENTS/2 donne 200, contre 404 à la séance 4 ;
+> - les paramètres arrivent en chaînes, alors que mon routeur les passait déjà en entiers.
+>
+> Le code source montre ce que la documentation ne dit pas toujours : la regex exacte, les valeurs par défaut (303, insensible à la casse) et l'ordre des vérifications. On sait ainsi pourquoi Flight se comporte comme ça, sans deviner.
 
 ---
 
@@ -102,9 +108,9 @@ En tout, environ 110 lignes supprimées (Router, Request, Controller, autoload.p
 
 ## 4. Expérience de la partie 5 : lire le code de Flight
 
-- **Fichier et ligne où `@id:[0-9]+` devient une expression régulière** :
-- **Code obtenu pour `GET /prets/3/retour` et endroit du code source qui le décide** :
-- **Code de redirection par défaut de Flight, comparé à celui de la séance 4** :
+- **Fichier et ligne où `@id:[0-9]+` devient une expression régulière** : vendor/flightphp/core/flight/net/Route.php, méthode matchUrl(), lignes 151 à 162. Un preg_replace_callback remplace `@id:[0-9]+` par `(?P<id>[0-9]+)`, un groupe nommé. Sans motif, c'est `[^/\?]+`. Ligne 167, la route est testée avec `#^…/?(?:\?…)?$#i` : slash final permis, chaîne de requête permise, et `i` pour ignorer les majuscules.
+- **Code obtenu pour `GET /prets/3/retour` et endroit du code source qui le décide** : 405, avec `Allow: POST, OPTIONS`. Dans net/Router.php, route(), lignes 285 à 288 : si l'URL correspond mais pas la méthode, la route est gardée dans executedRoute. Puis Engine.php, lignes 700 à 702, appelle methodNotFound(), et _methodNotFound() (ligne 912) répond 405 avec halt().
+- **Code de redirection par défaut de Flight, comparé à celui de la séance 4** : 303 See Other. C'est la valeur par défaut de Engine::_redirect(string $url, int $code = 303), ligne 928. La séance 4 donnait 302 Found, car header('Location: …') met 302 tout seul. Les deux mènent à un GET sur la fiche, mais 303 est fait exprès pour « après un POST ».
 
 ---
 
@@ -142,6 +148,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Vérification effectuée (documentation, test, relecture du code)** : curl sur toutes les routes (200, 303, 404, 405, 409), menu actif, XSS échappé, grep sans $_GET ni $_POST dans les contrôleurs, 19 / 19.
 - **Apprentissage (une phrase, avec vos mots)** : Flight remplace mon routeur et mon objet Request, mais les modèles et les vues restent les mêmes.
 
+
+### Échange n° 4
+
+- **Partie / niveau** : Partie 5 / niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : ouverture de Router.php et Route.php de Flight.
+- **Prompt envoyé** : « Je passe à la partie 5, veuiller verifier et expliquer l'erreur. »
+- **Réponse retenue (résumé)** : les lignes de Route.php, Router.php et Engine.php trouvées et expliquées  les tests curl -i lancés sur la séance 5 et la séance 4.
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : relecture des lignes citées dans vendor/ ; curl -i : 405 avec Allow, 303 contre 302 ; /EQUIPEMENTS/2 : 200 contre 404.
+- **Apprentissage (une phrase, avec vos mots)** : quand un framework surprend, on lit son code : la réponse y est, avec le numéro de ligne.
 
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
