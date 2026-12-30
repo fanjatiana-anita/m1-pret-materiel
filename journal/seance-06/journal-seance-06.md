@@ -5,10 +5,10 @@
 | **Numéro ETU** | ETU003255 |
 | **Nom et prénom** | ANDRIANIAINA Fanjatiana Anita |
 | **Date** | 30/12/2026 |
-| **Durée réelle** | |
+| **Durée réelle** | environ 4 h (08:30 → 10:35, pause, puis 11:50 → 13:45) |
 | **Dépôt public** | https://github.com/fanjatiana-anita/m1-pret-materiel |
 | **Chemin de ce journal** | `journal/seance-06/journal-seance-06.md` |
-| **Dernier commit** | |
+| **Dernier commit** | `957d173` Séance 6, partie 6 : défi B, contrôle de santé |
 | **Système et version de Docker** | Linux Ubuntu 24.04 et Docker 29.4 |
 
 ---
@@ -70,6 +70,31 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 > À la deuxième construction sans modification, toutes les étapes sont marquées CACHED (12 étapes). La construction prend environ 6 secondes, presque tout pour vérifier l'image de base sur Docker Hub.
 >
 > Apache sert public/ pour que seuls index.php et css/ soient accessibles. Testé : /composer.json, /config/config.php, /vendor/autoload.php et /schema.sql donnent 404. La configuration, le code et la base restent hors de portée du navigateur, comme avec php -S … -t public.
+
+**Explication ligne par ligne des fichiers fournis (partie 2)**
+
+`docker/apache.conf` :
+
+| Ligne | Rôle |
+|---|---|
+| `<Directory /var/www/html/public>` | Les règles qui suivent s'appliquent au dossier public/ du conteneur. |
+| `AllowOverride None` | Apache ignore les fichiers .htaccess : toute la configuration est ici. |
+| `Require all granted` | Tout le monde peut lire ce dossier. |
+| `FallbackResource /index.php` | Une adresse qui ne correspond à aucun fichier est envoyée à index.php, donc au routeur de Flight. |
+| `</Directory>` | Fin du bloc. |
+
+`docker/entrypoint.sh` :
+
+| Ligne | Rôle |
+|---|---|
+| `#!/bin/sh` | Le script est lancé par le shell sh. |
+| `set -e` | Le script s'arrête à la première commande en erreur. |
+| `cd /var/www/html` | On se place dans le dossier de l'application, pour que init.php et data/ soient trouvés. |
+| `if [ ! -f "${DB_FILE:-data/pret.sqlite}" ]; then` | Si le fichier de la base n'existe pas. ${DB_FILE:-…} prend la variable DB_FILE, ou data/pret.sqlite si elle est vide. |
+| `echo "Première exécution : création de la base"` | Message visible dans docker compose logs. |
+| `runuser -u www-data -- php init.php` | Crée la base en tant que www-data, l'utilisateur d'Apache, pour qu'Apache puisse ensuite y écrire. |
+| `fi` | Fin du if. |
+| `exec "$@"` | Remplace le script par la commande reçue, ici CMD apache2-foreground. Apache devient le processus principal du conteneur. |
 
 **Partie 3 : pourquoi la configuration vient-elle de l'environnement plutôt que du code ? Quelle différence entre `docker compose down` et `docker compose down -v` ?**
 
@@ -225,60 +250,60 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 **1. Différence entre une image et un conteneur**
 
-> 
+> Une image est un modèle figé, construit avec le Dockerfile (pret-materiel). Un conteneur est une image en train de tourner, qu'on peut arrêter et supprimer (seance-06-web-1).
 
 **2. Rôle d'un volume et exemple de donnée à y placer**
 
-> 
+> Un volume garde des données en dehors du conteneur, elles survivent à sa suppression. Exemple : la base SQLite data/pret.sqlite dans le volume donnees.
 
 **3. Pourquoi l'ordre des instructions d'un `Dockerfile` influence-t-il la durée de construction ?**
 
-> 
+> Chaque instruction donne une couche en cache. Dès qu'une couche change, toutes les suivantes sont recalculées. Si composer install vient avant COPY . ., modifier une vue prend 2,5 s au lieu de 27 s.
 
 **4. Pourquoi lire la configuration dans les variables d'environnement ?**
 
-> 
+> Le même code tourne partout sans être modifié : sur ma machine, dans Docker, chez un autre. Les chemins et les mots de passe restent hors du dépôt.
 
 **5. À quoi sert un fichier `.dockerignore` ?**
 
-> 
+> Il dit ce qui ne doit pas être envoyé dans l'image : .git, vendor/, les bases .sqlite, le Dockerfile et docker-compose.yml. L'image est plus légère et ne contient pas mes données locales.
 
 **6. Un avantage et une limite de Docker pour un projet d'étudiant**
 
-> 
+> Avantage : tout le monde lance le projet avec la même version de PHP, avec une seule commande, docker compose up. Limite : l'image pèse 775 MB, et il faut comprendre volumes et cache pour ne pas perdre de données.
 
 ---
 
 ## 9. Bilan
 
-- **Une notion maintenant claire** :
-- **Une notion encore floue** :
-- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) :
-- **Part du travail assistée par l'IA** (estimation en %) :
+- **Une notion maintenant claire** : la différence entre docker compose down et down -v, et pourquoi la base doit être dans un volume.
+- **Une notion encore floue** : le cache de construction, qui réutilise parfois une couche construite plus tôt avec le même contenu.
+- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) : seance-06/Dockerfile, ligne 4 : `RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf`.
+- **Part du travail assistée par l'IA** (estimation en %) : 40 %
 - **Trois différences imaginées entre SQLite et un serveur de base de données (pour la séance 7)** :
-  1.
-  2.
-  3.
-- **Question à poser en début de séance 7** :
+  1. SQLite est un simple fichier lu par PHP ; un serveur est un programme à part, auquel on se connecte avec une adresse, un port, un utilisateur et un mot de passe.
+  2. Un serveur gère mieux plusieurs utilisateurs qui écrivent en même temps ; SQLite bloque le fichier pendant une écriture.
+  3. Avec Docker, le serveur sera un deuxième service dans Compose, avec son propre volume, et le mot de passe passera par les variables d'environnement.
+- **Question à poser en début de séance 7** : comment l'application attend-elle que PostgreSQL soit prêt avant de créer la base ?
 
 ### Niveau perçu après la séance
 
 | Compétence | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| Lancer et arrêter un conteneur | ☐ | ☐ | ☐ | ☐ |
-| Lire un `Dockerfile` | ☐ | ☐ | ☐ | ☐ |
-| Écrire un fichier Docker Compose | ☐ | ☐ | ☐ | ☐ |
-| Utiliser un volume pour conserver des données | ☐ | ☐ | ☐ | ☐ |
-| Configurer une application par variables d'environnement | ☐ | ☐ | ☐ | ☐ |
+| Lancer et arrêter un conteneur | ☐ | ☐ | [x] | ☐ |
+| Lire un `Dockerfile` | ☐ | ☐ | [x] | ☐ |
+| Écrire un fichier Docker Compose | ☐ | ☐ | [x] | ☐ |
+| Utiliser un volume pour conserver des données | ☐ | ☐ | [x] | ☐ |
+| Configurer une application par variables d'environnement | ☐ | ☐ | [x] | ☐ |
 
 ---
 
 ## 10. Liste de contrôle avant rendu
 
-- [ ] `docker compose up --build` démarre l'application sur `http://localhost:8080`
-- [ ] Données conservées après `docker compose down`, supprimées par `docker compose down -v`
-- [ ] Numéro ETU renseigné en tête de journal
-- [ ] Journal placé dans `journal/seance-06/` du dépôt public
-- [ ] Captures dans `journal/seance-06/captures/`
-- [ ] Sources placées dans `seance-06/`, commits poussés
-- [ ] Tag `seance-06` créé et poussé
+- [x] `docker compose up --build` démarre l'application sur `http://localhost:8080`
+- [x] Données conservées après `docker compose down`, supprimées par `docker compose down -v`
+- [x] Numéro ETU renseigné en tête de journal
+- [x] Journal placé dans `journal/seance-06/` du dépôt public
+- [x] Captures dans `journal/seance-06/captures/`
+- [x] Sources placées dans `seance-06/`, commits poussés
+- [x] Tag `seance-06` créé et poussé
