@@ -40,7 +40,7 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 | 09:16 | 2 | docker/apache.conf et docker/entrypoint.sh créés, trous du Dockerfile remplis (php, public, application, install, 80, /usr/local/bin/entrypoint.sh), .dockerignore créé. docker build puis docker run -p 8080:80. | Trouver le nom à donner à a2enconf. Comprendre le lien entre ENTRYPOINT et CMD. | a2enconf prend le nom du fichier de conf-available/ sans .conf. composer install lit composer.lock. Docker lance entrypoint.sh, puis exec "$@" démarre apache2-foreground. |
 | 09:52 | 3 | docker-compose.yml (service web, port 8080:80, DB_FILE, volume donnees). config/config.php lit DB_FILE avec getenv(). Scénario up, prêt créé, down, up, puis down -v. | Lire DB_FILE dans l'environnement tout en gardant la valeur imposée par tests/modeles.php. | define('DB_FILE', getenv('DB_FILE') ?: RACINE . '/data/pret.sqlite') à l'intérieur du if (!defined(...)). Tests sur la machine et dans Docker après le changement. |
 | 10:13 | 4 | Expérience A : avec volume (down puis up -d), avec down -v, puis sans volume (lignes volumes en commentaire), volume rétabli. docker volume inspect seance-06_donnees. | Mettre en commentaire les bonnes lignes du YAML sans casser l'indentation. Distinguer ce que supprime down et down -v. | Un # devant les 4 lignes du volume, puis le fichier remis à l'identique. Après chaque essai, lecture des logs et de la fiche du vidéoprojecteur. |
-| | 5 | | | |
+| | 5 | Expérience B : deux constructions sans modification, puis après modification d'une vue, puis de composer.json (fichiers remis ensuite). docker history et docker images. | Repérer les couches recalculées dans la sortie de docker build. Un premier essai sur la vue était tout en CACHED : le même contenu avait déjà été construit. | docker build --progress=plain : chaque étape affiche CACHED ou DONE. Une modification nouvelle de la vue pour le vrai essai. |
 | | 6 | | | |
 
 ### Questions posées par le TP
@@ -85,7 +85,7 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 
 **Partie 5 : que se passerait-il à chaque modification de code si `COPY composer...` et `RUN composer install` venaient après `COPY . .` ?**
 
-> Réponse :
+> Réponse : COPY . . change dès qu'un fichier du projet change. Toutes les couches qui suivent seraient donc recalculées, y compris composer install. À chaque modification d'une vue, Docker retéléchargerait Flight : environ 27 s au lieu de 2,5 s dans mes essais. Dans l'ordre actuel, composer install n'est relancé que si composer.json ou composer.lock change.
 
 ---
 
@@ -110,9 +110,12 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
   - Avec down -v : le volume est supprimé. Au démarrage, « Première exécution : création de la base » et « Base créée : 4 équipements ». Le prêt a disparu.
   - Sans volume : le prêt existe tant que le conteneur vit. Après down et up -d, il a disparu et la base est recréée, car la base était dans le conteneur, supprimé par down.
   - Volume rétabli ensuite : docker-compose.yml identique à la version commitée.
-- **Expérience B : durée de la 2e construction sans modification** :
+- **Expérience B : durée de la 2e construction sans modification** : environ 2 s, les 12 étapes après FROM sont en CACHED.
 - **Expérience B : couches recalculées après modification d'une vue, puis de `composer.json`** :
-- **Expérience B : taille de l'image et couche la plus lourde** :
+  - Vue modifiée (app/Views/accueil.php) : étapes 1 à 9 en CACHED, étapes 10 à 13 recalculées (COPY . ., dump-autoload, entrypoint, chmod). Environ 2,5 s.
+  - composer.json modifié (ajout d'une description) : étapes 1 à 7 en CACHED, étapes 8 à 13 recalculées, dont composer install en 24,9 s. Environ 27 s en tout.
+  - Les deux fichiers ont été remis à l'identique après l'essai.
+- **Expérience B : taille de l'image et couche la plus lourde** : docker images : 775 MB sur le disque (196 MB compressés). La couche la plus lourde vient de l'image de base php:8.3-apache : 365 MB, un apt-get install des outils de compilation de PHP. Parmi mes propres couches, la plus lourde est l'apt-get install de git et unzip : 38 MB. Mon code (COPY . .) ne pèse que 164 kB et vendor/ 492 kB.
 
 ---
 
@@ -159,6 +162,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Réponse rejetée ou modifiée, avec la raison** : aucune
 - **Vérification effectuée (documentation, test, relecture du code)** : présence du prêt sur la fiche après chaque essai, logs du démarrage, git diff vide sur docker-compose.yml après rétablissement.
 - **Apprentissage (une phrase, avec vos mots)** : sans volume, les données meurent avec le conteneur ; avec un volume, elles restent jusqu'à down -v.
+
+### Échange n° 5
+
+- **Partie / niveau** : Partie 5 / niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : deux docker build de suite, la deuxième beaucoup plus rapide.
+- **Prompt envoyé** : « Comment voir quelles couches sont recalculées à chaque docker build, et comment trouver la couche la plus lourde avec docker history ? »
+- **Réponse retenue (résumé)** : docker build --progress=plain affiche CACHED ou DONE pour chaque étape ; docker history montre la taille de chaque couche, à trier pour trouver la plus lourde.
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : les trois constructions comparées étape par étape, git status propre après avoir remis la vue et composer.json.
+- **Apprentissage (une phrase, avec vos mots)** : Docker recalcule tout ce qui vient après la première couche modifiée, donc ce qui change souvent va à la fin du Dockerfile.
 
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
