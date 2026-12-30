@@ -37,7 +37,7 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 |---|---|---|---|---|
 | 08:30 | 1 | Copie de seance-05 en seance-06 sans vendor/, dossier docker/. Commandes hello-world, php -v, php -m, docker images, docker ps -a. composer install et tests/modeles.php lancés dans des conteneurs (19 / 19). | Sous Linux, le conteneur écrit vendor/ en tant que root. Avertissement de Composer : le composer.lock ne suivait plus composer.json. | --user "$(id -u):$(id -g)" pour garder vendor/ à mon nom. composer update --lock pour remettre composer.lock à jour, sans changer de version. |
-| | 2 | docker/apache.conf et docker/entrypoint.sh créés, trous du Dockerfile remplis (php, public, application, install, 80, /usr/local/bin/entrypoint.sh), .dockerignore créé. docker build puis docker run -p 8080:80. | Trouver le nom à donner à a2enconf. Comprendre le lien entre ENTRYPOINT et CMD. | a2enconf prend le nom du fichier de conf-available/ sans .conf. composer install lit composer.lock. Docker lance entrypoint.sh, puis exec "$@" démarre apache2-foreground. |
+| 09:16 | 2 | docker/apache.conf et docker/entrypoint.sh créés, trous du Dockerfile remplis (php, public, application, install, 80, /usr/local/bin/entrypoint.sh), .dockerignore créé. docker build puis docker run -p 8080:80. | Trouver le nom à donner à a2enconf. Comprendre le lien entre ENTRYPOINT et CMD. | a2enconf prend le nom du fichier de conf-available/ sans .conf. composer install lit composer.lock. Docker lance entrypoint.sh, puis exec "$@" démarre apache2-foreground. |
 | | 3 | | | |
 | | 4 | | | |
 | | 5 | | | |
