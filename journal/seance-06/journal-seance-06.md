@@ -41,7 +41,7 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 | 09:52 | 3 | docker-compose.yml (service web, port 8080:80, DB_FILE, volume donnees). config/config.php lit DB_FILE avec getenv(). Scénario up, prêt créé, down, up, puis down -v. | Lire DB_FILE dans l'environnement tout en gardant la valeur imposée par tests/modeles.php. | define('DB_FILE', getenv('DB_FILE') ?: RACINE . '/data/pret.sqlite') à l'intérieur du if (!defined(...)). Tests sur la machine et dans Docker après le changement. |
 | 10:13 | 4 | Expérience A : avec volume (down puis up -d), avec down -v, puis sans volume (lignes volumes en commentaire), volume rétabli. docker volume inspect seance-06_donnees. | Mettre en commentaire les bonnes lignes du YAML sans casser l'indentation. Distinguer ce que supprime down et down -v. | Un # devant les 4 lignes du volume, puis le fichier remis à l'identique. Après chaque essai, lecture des logs et de la fiche du vidéoprojecteur. |
 | 11:50 | 5 | Expérience B : deux constructions sans modification, puis après modification d'une vue, puis de composer.json (fichiers remis ensuite). docker history et docker images. | Repérer les couches recalculées dans la sortie de docker build. Un premier essai sur la vue était tout en CACHED : le même contenu avait déjà été construit. | docker build --progress=plain : chaque étape affiche CACHED ou DONE. Une modification nouvelle de la vue pour le vrai essai. |
-| | 6 | | | |
+| 13:02 | 6 | Défi B : healthcheck dans docker-compose.yml (curl sur http://localhost/ toutes les 10 s). États observés avec docker compose ps : starting, healthy, unhealthy, puis healthy. | Choisir la commande du test et provoquer une vraie panne pour voir unhealthy. Renommer vendor/ ne cassait rien, car OPcache gardait les fichiers PHP en mémoire. | curl -f, qui sort en erreur dès qu'une page répond 400 ou plus. Panne simulée en renommant public/index.php (Apache répond 403), puis fichier remis. |
 
 ### Questions posées par le TP
 
@@ -173,6 +173,23 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Vérification effectuée (documentation, test, relecture du code)** : les trois constructions comparées étape par étape, git status propre après avoir remis la vue et composer.json.
 - **Apprentissage (une phrase, avec vos mots)** : Docker recalcule tout ce qui vient après la première couche modifiée, donc ce qui change souvent va à la fin du Dockerfile.
 
+### Échange n° 6
+
+- **Partie / niveau** : Partie 6 / niveau 3
+- **Essai seul avant le prompt (durée, résultat)** : lecture des 4 défis, choix du B.
+- **Prompt envoyé** : « Pour le défi B, quelle commande mettre dans le healthcheck pour tester la page /, avec quels délais, et comment simuler une panne pour voir l'état unhealthy ? »
+- **Réponse retenue (résumé)** : curl -fsS sur http://localhost/ avec interval, timeout, retries et start_period ; une panne simulée en renommant public/index.php.
+- **Réponse rejetée ou modifiée, avec la raison** : la première idée de panne (renommer vendor/) a été abandonnée : la page répondait encore 200 à cause d'OPcache.
+- **Justification des choix** :
+  - curl : déjà présent dans l'image, rien à installer ;
+  - -f : curl échoue si la page répond 400 ou plus, sinon une page d'erreur passerait pour un succès ;
+  - -sS et -o /dev/null : rien d'inutile dans les journaux de santé, sauf le message d'erreur ;
+  - http://localhost/ : le test tourne dans le conteneur, Apache y écoute sur le port 80 ;
+  - start_period 10s : laisse le temps à entrypoint.sh de créer la base au premier démarrage ;
+  - retries 3 : une lenteur passagère ne suffit pas à déclarer le service malade.
+- **Vérification effectuée (documentation, test, relecture du code)** : docker compose config -q (YAML valide), docker compose ps aux quatre moments, docker inspect pour lire le nombre d'échecs et le message de curl.
+- **Apprentissage (une phrase, avec vos mots)** : « Up » veut seulement dire que le conteneur tourne, le healthcheck dit si l'application répond vraiment.
+
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
 ---
@@ -190,10 +207,17 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 ## 7. Défi de niveau 3 (si réalisé)
 
-- **Défi choisi** (A, B, C ou D) :
+- **Défi choisi** (A, B, C ou D) : B, contrôle de santé.
 - **Démarche suivie** :
+  - Vérification que curl est présent dans l'image php:8.3-apache (curl 8.14.1).
+  - Ajout d'un bloc healthcheck au service web : `curl -fsS -o /dev/null http://localhost/`, interval 10s, timeout 3s, retries 3, start_period 10s.
+  - Panne simulée dans le conteneur en renommant public/index.php, puis fichier remis.
 - **Résultat** (captures dans `journal/seance-06/captures/`) :
-- **Limites constatées** :
+  - Au démarrage : « Up Less than a second (health: starting) ».
+  - Après le premier test : « Up 14 seconds (healthy) ».
+  - Pendant la panne : / répond 403, et après 3 échecs : « (unhealthy) », avec le message « curl: (22) The requested URL returned error: 403 ».
+  - Fichier remis : retour à « (healthy) » au test suivant.
+- **Limites constatées** : le contrôle vérifie seulement que la page / répond. Il ne vérifie pas que la base est lisible en écriture. Compose affiche unhealthy, mais ne redémarre pas le conteneur tout seul.
 
 ---
 

@@ -7,6 +7,12 @@ services:
       DB_FILE: /var/www/html/data/pret.sqlite
     volumes:
       - donnees:/var/www/html/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost/"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
 
 volumes:
   donnees:
