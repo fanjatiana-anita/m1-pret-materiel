@@ -39,7 +39,7 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 | 08:30 | 1 | Copie de seance-05 en seance-06 sans vendor/, dossier docker/. Commandes hello-world, php -v, php -m, docker images, docker ps -a. composer install et tests/modeles.php lancés dans des conteneurs (19 / 19). | Sous Linux, le conteneur écrit vendor/ en tant que root. Avertissement de Composer : le composer.lock ne suivait plus composer.json. | --user "$(id -u):$(id -g)" pour garder vendor/ à mon nom. composer update --lock pour remettre composer.lock à jour, sans changer de version. |
 | 09:16 | 2 | docker/apache.conf et docker/entrypoint.sh créés, trous du Dockerfile remplis (php, public, application, install, 80, /usr/local/bin/entrypoint.sh), .dockerignore créé. docker build puis docker run -p 8080:80. | Trouver le nom à donner à a2enconf. Comprendre le lien entre ENTRYPOINT et CMD. | a2enconf prend le nom du fichier de conf-available/ sans .conf. composer install lit composer.lock. Docker lance entrypoint.sh, puis exec "$@" démarre apache2-foreground. |
 | 09:52 | 3 | docker-compose.yml (service web, port 8080:80, DB_FILE, volume donnees). config/config.php lit DB_FILE avec getenv(). Scénario up, prêt créé, down, up, puis down -v. | Lire DB_FILE dans l'environnement tout en gardant la valeur imposée par tests/modeles.php. | define('DB_FILE', getenv('DB_FILE') ?: RACINE . '/data/pret.sqlite') à l'intérieur du if (!defined(...)). Tests sur la machine et dans Docker après le changement. |
-| | 4 | | | |
+| 10:13 | 4 | Expérience A : avec volume (down puis up -d), avec down -v, puis sans volume (lignes volumes en commentaire), volume rétabli. docker volume inspect seance-06_donnees. | Mettre en commentaire les bonnes lignes du YAML sans casser l'indentation. Distinguer ce que supprime down et down -v. | Un # devant les 4 lignes du volume, puis le fichier remis à l'identique. Après chaque essai, lecture des logs et de la fiche du vidéoprojecteur. |
 | | 5 | | | |
 | | 6 | | | |
 
@@ -79,7 +79,9 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 
 **Partie 4 : où Docker stocke-t-il le volume sur votre machine (`docker volume inspect`) ? Quelles données de votre application méritent-elles un volume ?**
 
-> Réponse :
+> Réponse : docker volume inspect seance-06_donnees donne Mountpoint=/var/lib/docker/volumes/seance-06_donnees/_data, avec le pilote local. C'est un dossier géré par Docker, en dehors de mon projet.
+>
+> Ce qui change pendant que l'application tourne mérite un volume : ici la base SQLite data/pret.sqlite, avec les prêts. Plus tard, des fichiers envoyés par les utilisateurs ou des journaux. Le code, lui, est déjà dans l'image.
 
 **Partie 5 : que se passerait-il à chaque modification de code si `COPY composer...` et `RUN composer install` venaient après `COPY . .` ?**
 
@@ -104,6 +106,10 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 ## 4. Expériences A et B (parties 4 et 5)
 
 - **Expérience A : résultat avec volume, avec `down -v`, sans volume** :
+  - Avec volume : prêt créé, down puis up -d, le prêt est toujours là. Les logs ne montrent pas de création de base.
+  - Avec down -v : le volume est supprimé. Au démarrage, « Première exécution : création de la base » et « Base créée : 4 équipements ». Le prêt a disparu.
+  - Sans volume : le prêt existe tant que le conteneur vit. Après down et up -d, il a disparu et la base est recréée, car la base était dans le conteneur, supprimé par down.
+  - Volume rétabli ensuite : docker-compose.yml identique à la version commitée.
 - **Expérience B : durée de la 2e construction sans modification** :
 - **Expérience B : couches recalculées après modification d'une vue, puis de `composer.json`** :
 - **Expérience B : taille de l'image et couche la plus lourde** :
@@ -143,6 +149,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Réponse rejetée ou modifiée, avec la raison** : aucune
 - **Vérification effectuée (documentation, test, relecture du code)** : logs du premier et du second démarrage, prêt présent après down, absent après down -v, 19 / 19 sur la machine, application sans Docker, aucun chemin personnel ni mot de passe dans les fichiers.
 - **Apprentissage (une phrase, avec vos mots)** : le conteneur peut disparaître, les données restent dans le volume tant qu'on n'utilise pas down -v.
+
+### Échange n° 4
+
+- **Partie / niveau** : Partie 4 / niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : lecture des 4 étapes de l'expérience A et du docker-compose.yml de la partie 3.
+- **Prompt envoyé** : « Pour l'expérience A, quelles lignes du docker-compose.yml dois-je mettre en commentaire pour l'essai sans volume, et comment trouver où Docker range le volume ? »
+- **Réponse retenue (résumé)** : mettre un # devant les 4 lignes du volume (volumes: et - donnees… dans le service, volumes: et donnees: en bas), en gardant l'indentation. docker volume inspect seance-06_donnees, champ Mountpoint.
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : présence du prêt sur la fiche après chaque essai, logs du démarrage, git diff vide sur docker-compose.yml après rétablissement.
+- **Apprentissage (une phrase, avec vos mots)** : sans volume, les données meurent avec le conteneur ; avec un volume, elles restent jusqu'à down -v.
 
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
