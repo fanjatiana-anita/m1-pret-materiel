@@ -38,7 +38,7 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 |---|---|---|---|---|
 | 08:30 | 1 | Copie de seance-05 en seance-06 sans vendor/, dossier docker/. Commandes hello-world, php -v, php -m, docker images, docker ps -a. composer install et tests/modeles.php lancés dans des conteneurs (19 / 19). | Sous Linux, le conteneur écrit vendor/ en tant que root. Avertissement de Composer : le composer.lock ne suivait plus composer.json. | --user "$(id -u):$(id -g)" pour garder vendor/ à mon nom. composer update --lock pour remettre composer.lock à jour, sans changer de version. |
 | 09:16 | 2 | docker/apache.conf et docker/entrypoint.sh créés, trous du Dockerfile remplis (php, public, application, install, 80, /usr/local/bin/entrypoint.sh), .dockerignore créé. docker build puis docker run -p 8080:80. | Trouver le nom à donner à a2enconf. Comprendre le lien entre ENTRYPOINT et CMD. | a2enconf prend le nom du fichier de conf-available/ sans .conf. composer install lit composer.lock. Docker lance entrypoint.sh, puis exec "$@" démarre apache2-foreground. |
-| | 3 | | | |
+| 09:52 | 3 | docker-compose.yml (service web, port 8080:80, DB_FILE, volume donnees). config/config.php lit DB_FILE avec getenv(). Scénario up, prêt créé, down, up, puis down -v. | Lire DB_FILE dans l'environnement tout en gardant la valeur imposée par tests/modeles.php. | define('DB_FILE', getenv('DB_FILE') ?: RACINE . '/data/pret.sqlite') à l'intérieur du if (!defined(...)). Tests sur la machine et dans Docker après le changement. |
 | | 4 | | | |
 | | 5 | | | |
 | | 6 | | | |
@@ -73,7 +73,9 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 
 **Partie 3 : pourquoi la configuration vient-elle de l'environnement plutôt que du code ? Quelle différence entre `docker compose down` et `docker compose down -v` ?**
 
-> Réponse :
+> Réponse : Le même code tourne à plusieurs endroits : sur ma machine, dans le conteneur, chez un autre étudiant. Avec l'environnement, chacun donne son chemin ou ses mots de passe sans modifier ni versionner le code. Sans variable, la valeur par défaut garde l'application utilisable sans Docker.
+>
+> docker compose down arrête et supprime les conteneurs et le réseau, mais garde le volume donnees : au up suivant, le prêt est toujours là. docker compose down -v supprime aussi le volume : la base est recréée vide, avec les 4 équipements de départ.
 
 **Partie 4 : où Docker stocke-t-il le volume sur votre machine (`docker volume inspect`) ? Quelles données de votre application méritent-elles un volume ?**
 
@@ -89,13 +91,13 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 
 | Test | Résultat observé | Conforme à l'attendu ? |
 |---|---|---|
-| `docker compose up --build` : application accessible sur `http://localhost:8080` | | |
-| Logs du premier démarrage : création de la base | | |
-| Logs d'un second démarrage : pas de recréation | | |
-| Prêt créé, puis `docker compose down` et `docker compose up` : prêt présent ? | | |
-| `docker compose down -v` puis `docker compose up` : état de la base | | |
-| Application lancée sans Docker (`php -S localhost:8000 -t public`) | | |
-| `php tests/modeles.php` sur la machine hôte | | |
+| `docker compose up --build` : application accessible sur `http://localhost:8080` | 200 sur /, prêt créé (303 vers /equipements/1). Dans le conteneur, DB_FILE=/var/www/html/data/pret.sqlite. | Oui |
+| Logs du premier démarrage : création de la base | « Première exécution : création de la base » puis « Base créée : 4 équipements ». | Oui |
+| Logs d'un second démarrage : pas de recréation | Seulement les lignes d'Apache, pas de création de la base. | Oui |
+| Prêt créé, puis `docker compose down` et `docker compose up` : prêt présent ? | Oui, le prêt d'Aina est toujours sur la fiche du vidéoprojecteur. Le volume seance-06_donnees existe toujours après down. | Oui |
+| `docker compose down -v` puis `docker compose up` : état de la base | Volume supprimé, base recréée au démarrage, le prêt a disparu. | Oui |
+| Application lancée sans Docker (`php -S localhost:8000 -t public`) | 200 sur /, /equipements/2 et /api/equipements, avec la base de data/. Testé sur un autre port, car 8000 était déjà utilisé sur ma machine. | Oui |
+| `php tests/modeles.php` sur la machine hôte | 19 / 19 vérifications réussies. | Oui |
 
 ---
 
@@ -131,6 +133,16 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 - **Réponse rejetée ou modifiée, avec la raison** : aucune
 - **Vérification effectuée (documentation, test, relecture du code)** : logs « Première exécution : création de la base » ; curl sur localhost:8080 (200, 303, 404, 405, JSON) ; docker exec : vendor/ reconstruit, ni .git ni Dockerfile dans l'image, data/ à www-data ; 2e build tout en CACHED.
 - **Apprentissage (une phrase, avec vos mots)** : un Dockerfile se lit de haut en bas comme une recette, et l'ordre des lignes décide de ce qui reste en cache.
+
+### Échange n° 3
+
+- **Partie / niveau** : Partie 3 / niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : Structuration de docker-compose et config.php.
+- **Prompt envoyé** : « expliquez-moi étape par étape pour la partie 3 du docker-compose et l'erreur dans le config.php »
+- **Réponse retenue (résumé)** : la structure du docker-compose.yml expliquée clé par clé, l'idée de getenv() avec ?: pour config.php.
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : logs du premier et du second démarrage, prêt présent après down, absent après down -v, 19 / 19 sur la machine, application sans Docker, aucun chemin personnel ni mot de passe dans les fichiers.
+- **Apprentissage (une phrase, avec vos mots)** : le conteneur peut disparaître, les données restent dans le volume tant qu'on n'utilise pas down -v.
 
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
