@@ -1,0 +1,5 @@
+.git
+vendor
+data/*.sqlite
+Dockerfile
+docker-compose*.yml

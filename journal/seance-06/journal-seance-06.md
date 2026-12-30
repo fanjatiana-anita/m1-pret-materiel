@@ -37,7 +37,7 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 |---|---|---|---|---|
 | 08:30 | 1 | Copie de seance-05 en seance-06 sans vendor/, dossier docker/. Commandes hello-world, php -v, php -m, docker images, docker ps -a. composer install et tests/modeles.php lancés dans des conteneurs (19 / 19). | Sous Linux, le conteneur écrit vendor/ en tant que root. Avertissement de Composer : le composer.lock ne suivait plus composer.json. | --user "$(id -u):$(id -g)" pour garder vendor/ à mon nom. composer update --lock pour remettre composer.lock à jour, sans changer de version. |
-| | 2 | | | |
+| | 2 | docker/apache.conf et docker/entrypoint.sh créés, trous du Dockerfile remplis (php, public, application, install, 80, /usr/local/bin/entrypoint.sh), .dockerignore créé. docker build puis docker run -p 8080:80. | Trouver le nom à donner à a2enconf. Comprendre le lien entre ENTRYPOINT et CMD. | a2enconf prend le nom du fichier de conf-available/ sans .conf. composer install lit composer.lock. Docker lance entrypoint.sh, puis exec "$@" démarre apache2-foreground. |
 | | 3 | | | |
 | | 4 | | | |
 | | 5 | | | |
@@ -65,7 +65,11 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 
 **Partie 2 : pourquoi copier `composer.json` et `composer.lock` avant le reste du code ? Que se passe-t-il à la deuxième construction sans modification ? Pourquoi Apache sert-il `public/` et pas la racine du projet ?**
 
-> Réponse :
+> Réponse : Les dépendances changent rarement, le code souvent. En copiant d'abord composer.json et composer.lock, la couche composer install reste en cache tant que ces deux fichiers ne changent pas. Une modification d'une vue ne relance donc pas l'installation de Flight.
+>
+> À la deuxième construction sans modification, toutes les étapes sont marquées CACHED (12 étapes). La construction prend environ 6 secondes, presque tout pour vérifier l'image de base sur Docker Hub.
+>
+> Apache sert public/ pour que seuls index.php et css/ soient accessibles. Testé : /composer.json, /config/config.php, /vendor/autoload.php et /schema.sql donnent 404. La configuration, le code et la base restent hors de portée du navigateur, comme avec php -S … -t public.
 
 **Partie 3 : pourquoi la configuration vient-elle de l'environnement plutôt que du code ? Quelle différence entre `docker compose down` et `docker compose down -v` ?**
 
@@ -120,13 +124,13 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 ### Échange n° 2
 
-- **Partie / niveau** :
-- **Essai seul avant le prompt (durée, résultat)** :
-- **Prompt envoyé** :
-- **Réponse retenue (résumé)** :
-- **Réponse rejetée ou modifiée, avec la raison** :
-- **Vérification effectuée (documentation, test, relecture du code)** :
-- **Apprentissage (une phrase, avec vos mots)** :
+- **Partie / niveau** : Partie 2 / niveau 1
+- **Essai seul avant le prompt (durée, résultat)** : apache.conf et entrypoint.sh créés, premiers trous du Dockerfile remplis (PHP, root, start, run).
+- **Prompt envoyé** : « Guidez-moi étape par étape pour la partie 2 »
+- **Réponse retenue (résumé)** : un indice pour chaque trou , le contenu du .dockerignore et les étapes build, run, rebuild.
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : logs « Première exécution : création de la base » ; curl sur localhost:8080 (200, 303, 404, 405, JSON) ; docker exec : vendor/ reconstruit, ni .git ni Dockerfile dans l'image, data/ à www-data ; 2e build tout en CACHED.
+- **Apprentissage (une phrase, avec vos mots)** : un Dockerfile se lit de haut en bas comme une recette, et l'ordre des lignes décide de ce qui reste en cache.
 
 *(Dupliquez le bloc autant de fois que nécessaire.)*
 
@@ -139,6 +143,7 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 | Message d'erreur exact | Cause trouvée | Correction | Comment l'éviter |
 |---|---|---|---|
 | `Warning: The lock file is not up to date with the latest changes in composer.json.` (composer install dans le conteneur) | La section autoload a été ajoutée à composer.json à la séance 5, après la création de composer.lock. L'empreinte du lock ne correspondait plus. | composer update --lock : seule l'empreinte change, Flight reste en v3.19.6. | Relancer composer update --lock (ou composer validate) après chaque modification de composer.json. |
+| `AH00558: apache2: Could not reliably determine the server's fully qualified domain name, using 172.17.0.2` (logs du conteneur) | Simple avertissement : Apache n'a pas de directive ServerName et prend l'adresse IP du conteneur. | Aucune correction nécessaire, le site répond normalement. | On peut l'enlever en ajoutant ServerName localhost à la configuration d'Apache. |
 
 ---
 
